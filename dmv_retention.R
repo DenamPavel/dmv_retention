@@ -408,4 +408,101 @@ message("DMV metric computed for ", nrow(dmv_by_institution), " institutions.")
 # SECTION 7: OUTPUT
 # =============================================================================
 
-# Implemented in Phase 5
+message("--- Writing output files ---")
+
+# AC3.4: Create output directory if it doesn't exist.
+if (!dir.exists("output")) {
+  dir.create("output", recursive = TRUE, showWarnings = FALSE)
+  message("Created output/ directory.")
+}
+
+# AC3.1: Write state_retention.csv with exact column contract.
+# Column order: state, inst_type, n_institutions, retention_rate, n_alumni_total, n_alumni_in_state
+state_retention_out <- state_retention %>%
+  dplyr::select(
+    state,
+    inst_type,
+    n_institutions,
+    retention_rate,
+    n_alumni_total,
+    n_alumni_in_state
+  )
+noRowNamesCSV(state_retention_out, "output/state_retention.csv")
+message("Written: output/state_retention.csv  (", nrow(state_retention_out), " rows)")
+
+# AC3.2: Write dmv_retention_by_institution.csv with exact column contract.
+# Column order: unitid, inst_name, state, inst_type, dmv_retention_rate, n_alumni_total, n_alumni_in_dmv
+dmv_by_institution_out <- dmv_by_institution %>%
+  dplyr::select(
+    unitid,
+    inst_name,
+    state,
+    inst_type,
+    dmv_retention_rate,
+    n_alumni_total,
+    n_alumni_in_dmv
+  )
+noRowNamesCSV(dmv_by_institution_out, "output/dmv_retention_by_institution.csv")
+message("Written: output/dmv_retention_by_institution.csv  (", nrow(dmv_by_institution_out), " rows)")
+
+# AC3.3: Print formatted summary table to console.
+# Shows: DMV combined rate, DMV rate by inst_type, individual DC/MD/VA rates for comparison.
+
+# Individual DC, MD, VA rates by institution type from state_retention.
+dmv_state_comparison <- state_retention %>%
+  dplyr::filter(state %in% DMV_STATES) %>%
+  dplyr::arrange(state, inst_type)
+
+# Overall DC/MD/VA rates (collapsed across institution types) for top-line comparison.
+dmv_state_overall <- dmv_state_comparison %>%
+  dplyr::group_by(state) %>%
+  dplyr::summarise(
+    n_alumni_total    = sum(n_alumni_total),
+    n_alumni_in_state = sum(n_alumni_in_state),
+    retention_rate    = n_alumni_in_state / n_alumni_total,
+    .groups = "drop"
+  )
+
+cat("\n")
+cat("=============================================================\n")
+cat("  DMV GRADUATE RETENTION — SUMMARY\n")
+cat("=============================================================\n")
+cat(sprintf(
+  "  Combined DMV retention rate: %5.1f%%  (%d institutions)\n",
+  dmv_overall$dmv_retention_rate * 100,
+  dmv_overall$n_institutions
+))
+cat("  Note: combined DMV rate pools DC+MD+VA as one destination.\n")
+cat("-------------------------------------------------------------\n")
+cat("  Combined DMV rate by institution type:\n")
+for (i in seq_len(nrow(dmv_by_type))) {
+  cat(sprintf(
+    "    %-24s %5.1f%%  (%d institutions)\n",
+    dmv_by_type$inst_type[i],
+    dmv_by_type$dmv_retention_rate[i] * 100,
+    dmv_by_type$n_institutions[i]
+  ))
+}
+cat("-------------------------------------------------------------\n")
+cat("  In-state retention by state (for comparison):\n")
+cat("  [Overall]\n")
+for (i in seq_len(nrow(dmv_state_overall))) {
+  cat(sprintf(
+    "    %-4s overall:          %5.1f%%\n",
+    dmv_state_overall$state[i],
+    dmv_state_overall$retention_rate[i] * 100
+  ))
+}
+cat("  [By institution type]\n")
+for (i in seq_len(nrow(dmv_state_comparison))) {
+  cat(sprintf(
+    "    %-4s %-24s %5.1f%%\n",
+    dmv_state_comparison$state[i],
+    dmv_state_comparison$inst_type[i],
+    dmv_state_comparison$retention_rate[i] * 100
+  ))
+}
+cat("=============================================================\n")
+cat("\n")
+
+message("--- Script complete ---")
