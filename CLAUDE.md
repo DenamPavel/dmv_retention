@@ -1,6 +1,6 @@
 # DMV Graduate Retention — CLAUDE.md
 
-_Last updated: 2026-03-03_
+_Last verified: 2026-03-03_
 
 ## Purpose
 
@@ -11,14 +11,25 @@ compute a combined DC+MD+VA (DMV) retention rate.
 The single R script (`dmv_retention.R`) reads locally downloaded `.dta` files, validates the
 data structure, computes retention rates, and writes two CSV outputs.
 
+## Dependencies
+
+- **R** 4.1+
+- **haven** -- read Stata `.dta` files (`read_dta()`)
+- **dplyr** -- data manipulation
+
+No other packages are used. Install with `install.packages(c("haven", "dplyr"))`.
+
 ## Data Sources
 
 All data files are downloaded manually from ICPSR and stored in `data/` (excluded from git).
 
-- `inst_geo` — one row per institution × LinkedIn geography pair; fields: `unitid`,
-  `li_geo_id`, `n_alumni` (count), share. Approximately 2,600 institutions × up to 15 geos.
-- `crosswalk` — LinkedIn geography → CBSA → state mapping; approximately 278 rows.
-- `inst_meta` — institution metadata: `unitid`, institution name, state, institution type.
+- `inst_geo` -- one row per institution x LinkedIn geography pair. Required columns:
+  `unitid`, `li_geo_id`, `n_alumni`. The file may contain additional columns (e.g., `share`)
+  but only these three are used. Approximately 2,600 institutions x up to 15 geos.
+- `crosswalk` -- LinkedIn geography to CBSA to state mapping. Required columns:
+  `li_geo_id`, `cbsa_code`, `state`. Approximately 278 rows.
+- `inst_meta` -- institution metadata. Required columns: `unitid`, `inst_name`, `state`,
+  `inst_type`.
 
 See `README.md` for ICPSR download instructions and exact file paths.
 
@@ -26,13 +37,13 @@ See `README.md` for ICPSR download instructions and exact file paths.
 
 ```
 dmv_retention.R
-  Section 1: CONFIG       — all user-configurable paths and constants
-  Section 2: LIBRARIES    — library() calls
-  Section 3: HELPERS      — noRowNamesCSV() and validate_state_retention()
-  Section 4: DATA LOADING — load and validate inst_geo, crosswalk, inst_meta
-  Section 5: STATE RETENTION — compute state-level in-state retention rates
-  Section 6: DMV METRIC   — compute combined DC+MD+VA retention rate
-  Section 7: OUTPUT       — write CSVs, print summary table
+  Section 1: CONFIG       -- user-configurable paths and constants
+  Section 2: LIBRARIES    -- library() calls (haven, dplyr)
+  Section 3: HELPERS      -- noRowNamesCSV(), validate_state_retention()
+  Section 4: DATA LOADING -- load .dta files; check_file_exists(), check_cols_present()
+  Section 5: STATE RETENTION -- state-level in-state retention + validation spot-check
+  Section 6: DMV METRIC   -- combined DC+MD+VA retention rate
+  Section 7: OUTPUT       -- write CSVs, print summary table
 ```
 
 ## Output Contracts
@@ -58,6 +69,17 @@ dmv_retention.R
 | `n_alumni_total` | integer | Total LinkedIn alumni |
 | `n_alumni_in_dmv` | integer | Alumni in DMV geos |
 
+## Invariants
+
+- Institution types are always one of exactly three strings: `"4yr_public"`,
+  `"4yr_private_nonprofit"`, `"2yr"`. Stata labels are recoded in Section 5.
+- Output CSV column order and names are fixed contracts (see tables above). Do not reorder.
+- `data/` is never committed to git. All `.dta` files are local-only.
+- The validation spot-check in Section 5 compares computed rates against published values
+  from Conzelmann et al. (2023) Appendix Figure A4. It warns if the pass rate falls below
+  `VALIDATION_MIN_PASS_RATE` (default 80%). The `PUBLISHED_RETENTION` data frame ships with
+  placeholder `NA` values -- populate it with real values to enable validation.
+
 ## Known Gotchas
 
 - **Top-15 cap:** ICPSR only includes the 15 most common alumni locations per institution.
@@ -67,7 +89,9 @@ dmv_retention.R
   and VA. Any geo whose CBSA maps to any DMV state is counted as DMV-retained.
 - **Retention formula:** numerator = alumni from institution i in target geography G;
   denominator = all alumni from institution i across all observed geos.
-- **Institution types:** "4yr_public", "4yr_private_nonprofit", "2yr" — must match exactly
-  throughout script and in outputs.
+- **Institution types:** `"4yr_public"`, `"4yr_private_nonprofit"`, `"2yr"` -- must match
+  exactly throughout script and in outputs. Recode mapping is in Section 5.
 - **haven encoding:** The ICPSR .dta files use Stata 14+ format; encoding is auto-detected.
   If you encounter garbled text in string columns, check the Stata version of the source file.
+- **Validation placeholders:** The `PUBLISHED_RETENTION` data frame in Section 5 ships with
+  all `NA_real_` values. Validation is skipped until real values are filled in.
