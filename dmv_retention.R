@@ -6,9 +6,10 @@
 
 # Paths to locally downloaded ICPSR .dta files.
 # Download from: https://www.icpsr.umich.edu/web/ICPSR/studies/38762
-ICPSR_INST_GEO_PATH  <- "data/REPLACE_WITH_INST_GEO_FILENAME.dta"
-ICPSR_CROSSWALK_PATH <- "data/REPLACE_WITH_CROSSWALK_FILENAME.dta"
-ICPSR_INST_META_PATH <- "data/REPLACE_WITH_INST_META_FILENAME.dta"
+# inst_geo: CollegeMarketShares_state.dta (institution × destination-state rows)
+# inst_meta: InstitutionFile.dta (institution metadata including level and control)
+ICPSR_INST_GEO_PATH  <- "Project Data/Data/CollegeMarketShares_state.dta"
+ICPSR_INST_META_PATH <- "Project Data/Data/InstitutionFile.dta"
 
 # States that form the combined DMV region.
 DMV_STATES <- c("DC", "MD", "VA")
@@ -62,11 +63,19 @@ validate_state_retention <- function(computed, published, tolerance) {
 # SECTION 4: DATA LOADING & VALIDATION
 # =============================================================================
 
-# Expected column names. Update these if the actual ICPSR file uses different names.
-# Run the script once with real data and check the error message for actual column names.
-EXPECTED_COLS_INST_GEO  <- c("unitid", "li_geo_id", "n_alumni")
-EXPECTED_COLS_CROSSWALK <- c("li_geo_id", "cbsa_code", "state")
-EXPECTED_COLS_INST_META <- c("unitid", "inst_name", "state", "inst_type")
+# Expected column names for the two data files.
+# inst_geo (CollegeMarketShares_state.dta):
+#   stabbr         = institution home-state abbreviation
+#   geo_stabbr     = destination-state abbreviation (or "UNLOCATED")
+#   geo_count_state = alumni from this institution in this destination state
+#   alum_uscount   = total US-located alumni for the institution (constant per unitid)
+# inst_meta (InstitutionFile.dta):
+#   inst_iclevel   = Stata-labelled: "Four or more years" / "At least 2 but less than 4 years"
+#   inst_control   = Stata-labelled: "Public" / "Private not-for-profit"
+EXPECTED_COLS_INST_GEO  <- c("unitid", "instnm", "stabbr",
+                              "geo_stabbr", "geo_count_state", "alum_uscount")
+EXPECTED_COLS_INST_META <- c("unitid", "instnm", "stabbr",
+                              "inst_iclevel", "inst_control")
 
 # Helper: check that a file exists; stop with an informative error if not.
 check_file_exists <- function(path, label) {
@@ -95,21 +104,15 @@ check_cols_present <- function(df, expected_cols, label) {
 
 message("--- Loading ICPSR data files ---")
 
-# Load inst_geo: one row per institution × LinkedIn geography pair
+# Load inst_geo: CollegeMarketShares_state.dta
+# One row per institution × destination-state pair (52 states + UNLOCATED = 53 rows/institution).
 check_file_exists(ICPSR_INST_GEO_PATH, "inst_geo")
 inst_geo <- haven::read_dta(ICPSR_INST_GEO_PATH)
 check_cols_present(inst_geo, EXPECTED_COLS_INST_GEO, "inst_geo")
 message("inst_geo loaded: ", nrow(inst_geo), " rows, ", ncol(inst_geo), " columns")
 message("  Columns: ", paste(colnames(inst_geo), collapse = ", "))
 
-# Load crosswalk: LinkedIn geography → CBSA → state
-check_file_exists(ICPSR_CROSSWALK_PATH, "crosswalk")
-crosswalk <- haven::read_dta(ICPSR_CROSSWALK_PATH)
-check_cols_present(crosswalk, EXPECTED_COLS_CROSSWALK, "crosswalk")
-message("crosswalk loaded: ", nrow(crosswalk), " rows, ", ncol(crosswalk), " columns")
-message("  Columns: ", paste(colnames(crosswalk), collapse = ", "))
-
-# Load inst_meta: institution metadata (unitid, name, state, type)
+# Load inst_meta: InstitutionFile.dta (institution-level metadata)
 check_file_exists(ICPSR_INST_META_PATH, "inst_meta")
 inst_meta <- haven::read_dta(ICPSR_INST_META_PATH)
 check_cols_present(inst_meta, EXPECTED_COLS_INST_META, "inst_meta")
@@ -117,15 +120,11 @@ message("inst_meta loaded: ", nrow(inst_meta), " rows, ", ncol(inst_meta), " col
 message("  Columns: ", paste(colnames(inst_meta), collapse = ", "))
 
 # Plausibility checks: warn if row counts are far outside expected ranges
-# inst_geo: ~2,600 institutions × up to 15 geos → expect 10,000–50,000 rows
-if (nrow(inst_geo) < 10000 || nrow(inst_geo) > 50000) {
-  warning("inst_geo row count (", nrow(inst_geo), ") is outside expected range 10,000–50,000.")
+# inst_geo: ~2,832 institutions × ~53 destination rows → expect 50,000–200,000 rows
+if (nrow(inst_geo) < 50000 || nrow(inst_geo) > 200000) {
+  warning("inst_geo row count (", nrow(inst_geo), ") is outside expected range 50,000–200,000.")
 }
-# crosswalk: ~278 LinkedIn geographies → expect 200–500 rows
-if (nrow(crosswalk) < 200 || nrow(crosswalk) > 500) {
-  warning("crosswalk row count (", nrow(crosswalk), ") is outside expected range 200–500.")
-}
-# inst_meta: ~2,600 institutions → expect 1,000–5,000 rows
+# inst_meta: ~2,832 institutions → expect 1,000–5,000 rows
 if (nrow(inst_meta) < 1000 || nrow(inst_meta) > 5000) {
   warning("inst_meta row count (", nrow(inst_meta), ") is outside expected range 1,000–5,000.")
 }
@@ -138,25 +137,27 @@ message("--- Data loading complete ---")
 
 message("--- Computing state retention rates ---")
 
-# Step 1: Normalize institution type to character strings.
-# haven::read_dta() returns Stata labelled vectors; as_factor() converts them to R factors.
-# Inspect the actual factor levels to verify they match the target strings below.
+# Step 1: Derive inst_type from inst_iclevel and inst_control.
+# InstitutionFile uses Stata-labelled vectors; as_factor() converts to R factors.
+# Actual labels observed in data:
+#   inst_iclevel: "Four or more years" | "At least 2 but less than 4 years"
+#   inst_control: "Public" | "Private not-for-profit"
 inst_meta_clean <- inst_meta %>%
   haven::as_factor() %>%
-  mutate(
-    inst_type = as.character(inst_type),
-    # Recode Stata labels to the canonical strings used throughout this script.
-    # If the actual labels differ from these left-hand values, update them here.
-    inst_type = dplyr::recode(
-      inst_type,
-      "4-year public"              = "4yr_public",
-      "4-year private non-profit"  = "4yr_private_nonprofit",
-      "2-year"                     = "2yr",
-      # Add more mappings here if your data uses different label text.
-      # Run: unique(inst_meta_clean$inst_type) after loading to see all values.
-      .default = inst_type   # keep any unrecognised values as-is (will surface in output)
+  dplyr::mutate(
+    iclevel = as.character(inst_iclevel),
+    control = as.character(inst_control),
+    inst_type = dplyr::case_when(
+      iclevel == "Four or more years" & control == "Public"
+        ~ "4yr_public",
+      iclevel == "Four or more years" & control == "Private not-for-profit"
+        ~ "4yr_private_nonprofit",
+      grepl("2 but less than 4", iclevel, fixed = FALSE)
+        ~ "2yr",
+      TRUE ~ paste(iclevel, control)   # surface any unexpected combinations
     )
-  )
+  ) %>%
+  dplyr::select(unitid, inst_type)
 
 # Verify all three expected institution types are present.
 actual_types <- sort(unique(inst_meta_clean$inst_type))
@@ -166,60 +167,50 @@ if (!all(expected_types %in% actual_types)) {
     "Not all expected institution types found after recode.\n",
     "Expected: ", paste(expected_types, collapse = ", "), "\n",
     "Actual:   ", paste(actual_types,   collapse = ", "), "\n",
-    "Update the recode() call in SECTION 5 to match the actual Stata labels."
+    "Update the case_when() in SECTION 5 to match the actual Stata labels."
   )
 }
 
-# Step 2: Join inst_geo with inst_meta to get each institution's home state and type.
-# Left join so all inst_geo rows are kept even if inst_meta is missing for a unitid.
-inst_geo_meta <- inst_geo %>%
-  dplyr::left_join(
-    inst_meta_clean %>% dplyr::select(unitid, inst_name, inst_state = state, inst_type),
-    by = "unitid"
-  )
+# Step 2: Join inst_geo (state file) with inst_meta to get inst_type per institution.
+# The state file already contains stabbr (inst home state) and geo_stabbr (dest state).
+# No crosswalk join is needed — geo_stabbr is the direct destination-state code.
+inst_geo_full <- inst_geo %>%
+  dplyr::left_join(inst_meta_clean, by = "unitid")
 
-# Step 3: Join crosswalk to get the state each LinkedIn geography represents.
-# crosswalk$state is the state the li_geo_id maps to ("li_state").
-inst_geo_full <- inst_geo_meta %>%
-  dplyr::left_join(
-    crosswalk %>% dplyr::select(li_geo_id, li_state = state),
-    by = "li_geo_id"
-  )
-
-# Step 4: Identify and warn about institutions whose home state is absent from top-15 geos.
-# These institutions will have zero rows where li_state == inst_state.
-# They are excluded from the retention numerator but still contribute to the denominator.
+# Step 3: Identify institutions with zero home-state alumni (AC1.4).
+# In the state-level file, every state is present for every institution (with 0 counts
+# when no tracked alumni reside there). Institutions with geo_count_state == 0 for their
+# home state are excluded from the retention numerator but still contribute to the denominator.
 inst_missing_home_geo <- inst_geo_full %>%
-  dplyr::filter(!is.na(inst_state)) %>%
-  dplyr::group_by(unitid, inst_name, inst_state) %>%
-  dplyr::summarise(
-    home_state_present = any(li_state == inst_state, na.rm = TRUE),
-    .groups = "drop"
-  ) %>%
-  dplyr::filter(!home_state_present)
+  dplyr::filter(!is.na(stabbr), !is.na(inst_type), geo_stabbr == stabbr) %>%
+  dplyr::filter(geo_count_state == 0) %>%
+  dplyr::select(unitid, instnm, inst_state = stabbr) %>%
+  dplyr::distinct()
 
 if (nrow(inst_missing_home_geo) > 0) {
   warning(
     nrow(inst_missing_home_geo), " institution(s) have no home-state geography in their ",
     "top-15 LinkedIn geos and are excluded from the retention numerator:\n",
     paste0(
-      "  ", inst_missing_home_geo$inst_name, " (", inst_missing_home_geo$inst_state, ")",
+      "  ", inst_missing_home_geo$instnm, " (", inst_missing_home_geo$inst_state, ")",
       collapse = "\n"
     )
   )
 }
 
-# Step 5: Compute institution-level retention numerators and denominators.
+# Step 4: Compute institution-level retention numerators and denominators.
+# alum_uscount is the total alumni count for the institution (constant across all state rows).
+# geo_count_state is the alumni count in the specific destination state.
 inst_retention <- inst_geo_full %>%
-  dplyr::filter(!is.na(inst_state), !is.na(inst_type)) %>%
-  dplyr::group_by(unitid, inst_name, inst_state, inst_type) %>%
+  dplyr::filter(!is.na(stabbr), !is.na(inst_type), geo_stabbr != "UNLOCATED") %>%
+  dplyr::group_by(unitid, inst_name = instnm, inst_state = stabbr, inst_type) %>%
   dplyr::summarise(
-    n_alumni_total    = sum(n_alumni, na.rm = TRUE),
-    n_alumni_in_state = sum(n_alumni[li_state == inst_state], na.rm = TRUE),
+    n_alumni_total    = dplyr::first(alum_uscount),
+    n_alumni_in_state = sum(geo_count_state[geo_stabbr == stabbr], na.rm = TRUE),
     .groups = "drop"
   )
 
-# Step 6: Aggregate to state × institution-type level.
+# Step 5: Aggregate to state × institution-type level.
 state_retention <- inst_retention %>%
   dplyr::group_by(state = inst_state, inst_type) %>%
   dplyr::summarise(
@@ -250,7 +241,7 @@ for (itype in c("4yr_public", "4yr_private_nonprofit", "2yr")) {
   }
 }
 
-message("State retention computed for ", nrow(state_retention), " state × inst_type rows.")
+message("State retention computed for ", nrow(state_retention), " state x inst_type rows.")
 
 # ---------------------------------------------------------------------------
 # Validation: spot-check against Conzelmann et al. (2023) Appendix Figure A4
@@ -342,34 +333,46 @@ if (nrow(PUBLISHED_RETENTION) == 0) {
 message("--- Computing DMV combined metric ---")
 
 # Step 1: Filter to institutions located in DC, MD, or VA.
-# inst_geo_full was created in Section 5 with all three data frames joined.
+# inst_geo_full was built in Section 5: state file joined with inst_meta for inst_type.
+# stabbr = institution home state; geo_stabbr = destination state.
 inst_geo_dmv <- inst_geo_full %>%
-  dplyr::filter(inst_state %in% DMV_STATES)
+  dplyr::filter(stabbr %in% DMV_STATES, !is.na(inst_type),
+                geo_stabbr != "UNLOCATED")
 
 # AC2.5: warn if any DMV state has no institutions in the data.
 for (s in DMV_STATES) {
-  if (!any(inst_geo_dmv$inst_state == s, na.rm = TRUE)) {
+  if (!any(inst_geo_dmv$stabbr == s, na.rm = TRUE)) {
     warning(
       "No institutions from ", s, " found in the data. ",
       "Check that inst_meta includes ", s, " institutions and that the ",
-      "inst_state column is correctly mapped."
+      "stabbr column is correctly mapped."
     )
   }
 }
 
-# Step 2: Add is_dmv flag -- TRUE if LinkedIn geo maps to any DMV state.
-# The crosswalk already resolved each li_geo_id to a single li_state; checking
-# li_state %in% DMV_STATES handles multi-state metros (e.g., "Greater Washington
-# DC Area") because that geography maps to DC, MD, or VA in the crosswalk.
+# Step 2: Add is_dmv flag — TRUE if the destination state is DC, MD, or VA.
+# geo_stabbr is the state-level destination resolved from the LinkedIn state file;
+# this correctly handles the DC/MD/VA region regardless of which specific state
+# an alumnus is coded to within the broader metro area (AC2.4).
 inst_geo_dmv <- inst_geo_dmv %>%
-  dplyr::mutate(is_dmv = !is.na(li_state) & li_state %in% DMV_STATES)
+  dplyr::mutate(is_dmv = geo_stabbr %in% DMV_STATES)
 
 # Step 3: Overall combined DMV retention rate (AC2.1).
-dmv_overall <- inst_geo_dmv %>%
+# alum_uscount is the same for all rows per institution; use first() to avoid double-counting.
+# Aggregate to institution level first, then sum across all DMV institutions.
+dmv_inst_summary <- inst_geo_dmv %>%
+  dplyr::group_by(unitid, inst_name = instnm, state = stabbr, inst_type) %>%
   dplyr::summarise(
-    n_institutions = dplyr::n_distinct(unitid),
-    n_alumni_total = sum(n_alumni, na.rm = TRUE),
-    n_alumni_in_dmv = sum(n_alumni[is_dmv], na.rm = TRUE),
+    n_alumni_total  = dplyr::first(alum_uscount),
+    n_alumni_in_dmv = sum(geo_count_state[is_dmv], na.rm = TRUE),
+    .groups = "drop"
+  )
+
+dmv_overall <- dmv_inst_summary %>%
+  dplyr::summarise(
+    n_institutions     = dplyr::n(),
+    n_alumni_total     = sum(n_alumni_total),
+    n_alumni_in_dmv    = sum(n_alumni_in_dmv),
     dmv_retention_rate = n_alumni_in_dmv / n_alumni_total
   )
 
@@ -381,25 +384,19 @@ message(sprintf(
 ))
 
 # Step 4: DMV retention rate by institution type (AC2.2).
-dmv_by_type <- inst_geo_dmv %>%
+dmv_by_type <- dmv_inst_summary %>%
   dplyr::group_by(inst_type) %>%
   dplyr::summarise(
-    n_institutions     = dplyr::n_distinct(unitid),
-    n_alumni_total     = sum(n_alumni, na.rm = TRUE),
-    n_alumni_in_dmv    = sum(n_alumni[is_dmv], na.rm = TRUE),
+    n_institutions     = dplyr::n(),
+    n_alumni_total     = sum(n_alumni_total),
+    n_alumni_in_dmv    = sum(n_alumni_in_dmv),
     dmv_retention_rate = n_alumni_in_dmv / n_alumni_total,
     .groups = "drop"
   )
 
 # Step 5: Institution-level DMV retention rate (AC2.3).
-dmv_by_institution <- inst_geo_dmv %>%
-  dplyr::group_by(unitid, inst_name, state = inst_state, inst_type) %>%
-  dplyr::summarise(
-    n_alumni_total     = sum(n_alumni, na.rm = TRUE),
-    n_alumni_in_dmv    = sum(n_alumni[is_dmv], na.rm = TRUE),
-    dmv_retention_rate = n_alumni_in_dmv / n_alumni_total,
-    .groups = "drop"
-  ) %>%
+dmv_by_institution <- dmv_inst_summary %>%
+  dplyr::mutate(dmv_retention_rate = n_alumni_in_dmv / n_alumni_total) %>%
   dplyr::arrange(state, inst_type, dplyr::desc(dmv_retention_rate))
 
 message("DMV metric computed for ", nrow(dmv_by_institution), " institutions.")
