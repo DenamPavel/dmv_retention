@@ -1,0 +1,13 @@
+# ICPSR data files — download manually, never commit
+data/
+
+# R environment with credentials (none needed for this project, but exclude by convention)
+.Renviron
+
+# R session artifacts
+.Rhistory
+.RData
+.Rproj.user/
+
+# OS artifacts
+.DS_Store

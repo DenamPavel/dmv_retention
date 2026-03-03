@@ -1,0 +1,6 @@
+# .Renviron.example — template for environment variables
+# No credentials are required for this project.
+# Copy this file to .Renviron if you need to add any local overrides.
+#
+# Example (not used):
+# SOME_API_KEY=your_key_here
