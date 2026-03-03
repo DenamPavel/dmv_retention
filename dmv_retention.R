@@ -128,7 +128,121 @@ message("--- Data loading complete ---")
 # SECTION 5: STATE RETENTION COMPUTATION
 # =============================================================================
 
-# Implemented in Phase 3
+message("--- Computing state retention rates ---")
+
+# Step 1: Normalize institution type to character strings.
+# haven::read_dta() returns Stata labelled vectors; as_factor() converts them to R factors.
+# Inspect the actual factor levels to verify they match the target strings below.
+inst_meta_clean <- inst_meta %>%
+  haven::as_factor() %>%
+  mutate(
+    inst_type = as.character(inst_type),
+    # Recode Stata labels to the canonical strings used throughout this script.
+    # If the actual labels differ from these left-hand values, update them here.
+    inst_type = dplyr::recode(
+      inst_type,
+      "4-year public"              = "4yr_public",
+      "4-year private non-profit"  = "4yr_private_nonprofit",
+      "2-year"                     = "2yr",
+      # Add more mappings here if your data uses different label text.
+      # Run: unique(inst_meta_clean$inst_type) after loading to see all values.
+      .default = inst_type   # keep any unrecognised values as-is (will surface in output)
+    )
+  )
+
+# Verify all three expected institution types are present.
+actual_types <- sort(unique(inst_meta_clean$inst_type))
+expected_types <- sort(c("4yr_public", "4yr_private_nonprofit", "2yr"))
+if (!all(expected_types %in% actual_types)) {
+  warning(
+    "Not all expected institution types found after recode.\n",
+    "Expected: ", paste(expected_types, collapse = ", "), "\n",
+    "Actual:   ", paste(actual_types,   collapse = ", "), "\n",
+    "Update the recode() call in SECTION 5 to match the actual Stata labels."
+  )
+}
+
+# Step 2: Join inst_geo with inst_meta to get each institution's home state and type.
+# Left join so all inst_geo rows are kept even if inst_meta is missing for a unitid.
+inst_geo_meta <- inst_geo %>%
+  dplyr::left_join(
+    inst_meta_clean %>% dplyr::select(unitid, inst_name, inst_state = state, inst_type),
+    by = "unitid"
+  )
+
+# Step 3: Join crosswalk to get the state each LinkedIn geography represents.
+# crosswalk$state is the state the li_geo_id maps to ("li_state").
+inst_geo_full <- inst_geo_meta %>%
+  dplyr::left_join(
+    crosswalk %>% dplyr::select(li_geo_id, li_state = state),
+    by = "li_geo_id"
+  )
+
+# Step 4: Identify and warn about institutions whose home state is absent from top-15 geos.
+# These institutions will have zero rows where li_state == inst_state.
+# They are excluded from the retention numerator but still contribute to the denominator.
+inst_missing_home_geo <- inst_geo_full %>%
+  dplyr::filter(!is.na(inst_state)) %>%
+  dplyr::group_by(unitid, inst_name, inst_state) %>%
+  dplyr::summarise(
+    home_state_present = any(li_state == inst_state, na.rm = TRUE),
+    .groups = "drop"
+  ) %>%
+  dplyr::filter(!home_state_present)
+
+if (nrow(inst_missing_home_geo) > 0) {
+  warning(
+    nrow(inst_missing_home_geo), " institution(s) have no home-state geography in their ",
+    "top-15 LinkedIn geos and are excluded from the retention numerator:\n",
+    paste0(
+      "  ", inst_missing_home_geo$inst_name, " (", inst_missing_home_geo$inst_state, ")",
+      collapse = "\n"
+    )
+  )
+}
+
+# Step 5: Compute institution-level retention numerators and denominators.
+inst_retention <- inst_geo_full %>%
+  dplyr::filter(!is.na(inst_state), !is.na(inst_type)) %>%
+  dplyr::group_by(unitid, inst_name, inst_state, inst_type) %>%
+  dplyr::summarise(
+    n_alumni_total    = sum(n_alumni, na.rm = TRUE),
+    n_alumni_in_state = sum(n_alumni[li_state == inst_state], na.rm = TRUE),
+    .groups = "drop"
+  )
+
+# Step 6: Aggregate to state × institution-type level.
+state_retention <- inst_retention %>%
+  dplyr::group_by(state = inst_state, inst_type) %>%
+  dplyr::summarise(
+    n_institutions    = dplyr::n(),
+    n_alumni_total    = sum(n_alumni_total),
+    n_alumni_in_state = sum(n_alumni_in_state),
+    retention_rate    = n_alumni_in_state / n_alumni_total,
+    .groups = "drop"
+  )
+
+# Verify all 51 state/DC entries appear for each institution type (AC1.3).
+expected_states <- c(
+  "AL","AK","AZ","AR","CA","CO","CT","DE","DC","FL","GA","HI","ID","IL","IN",
+  "IA","KS","KY","LA","ME","MD","MA","MI","MN","MS","MO","MT","NE","NV","NH",
+  "NJ","NM","NY","NC","ND","OH","OK","OR","PA","RI","SC","SD","TN","TX","UT",
+  "VT","VA","WA","WV","WI","WY"
+)
+for (itype in c("4yr_public", "4yr_private_nonprofit", "2yr")) {
+  present <- state_retention %>%
+    dplyr::filter(inst_type == itype) %>%
+    dplyr::pull(state)
+  missing_states <- setdiff(expected_states, present)
+  if (length(missing_states) > 0) {
+    message(
+      "Note: ", itype, " has no institutions in: ",
+      paste(missing_states, collapse = ", ")
+    )
+  }
+}
+
+message("State retention computed for ", nrow(state_retention), " state × inst_type rows.")
 
 # =============================================================================
 # SECTION 6: DMV COMBINED METRIC
