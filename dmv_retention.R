@@ -357,7 +357,7 @@ for (s in DMV_STATES) {
   }
 }
 
-# Step 2: Add is_dmv flag — TRUE if the LinkedIn geography maps to any DMV state.
+# Step 2: Add is_dmv flag -- TRUE if LinkedIn geo maps to any DMV state.
 # The crosswalk already resolved each li_geo_id to a single li_state; checking
 # li_state %in% DMV_STATES handles multi-state metros (e.g., "Greater Washington
 # DC Area") because that geography maps to DC, MD, or VA in the crosswalk.
