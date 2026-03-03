@@ -339,7 +339,70 @@ if (nrow(PUBLISHED_RETENTION) == 0) {
 # SECTION 6: DMV COMBINED METRIC
 # =============================================================================
 
-# Implemented in Phase 4
+message("--- Computing DMV combined metric ---")
+
+# Step 1: Filter to institutions located in DC, MD, or VA.
+# inst_geo_full was created in Section 5 with all three data frames joined.
+inst_geo_dmv <- inst_geo_full %>%
+  dplyr::filter(inst_state %in% DMV_STATES)
+
+# AC2.5: warn if any DMV state has no institutions in the data.
+for (s in DMV_STATES) {
+  if (!any(inst_geo_dmv$inst_state == s, na.rm = TRUE)) {
+    warning(
+      "No institutions from ", s, " found in the data. ",
+      "Check that inst_meta includes ", s, " institutions and that the ",
+      "inst_state column is correctly mapped."
+    )
+  }
+}
+
+# Step 2: Add is_dmv flag — TRUE if the LinkedIn geography maps to any DMV state.
+# The crosswalk already resolved each li_geo_id to a single li_state; checking
+# li_state %in% DMV_STATES handles multi-state metros (e.g., "Greater Washington
+# DC Area") because that geography maps to DC, MD, or VA in the crosswalk.
+inst_geo_dmv <- inst_geo_dmv %>%
+  dplyr::mutate(is_dmv = !is.na(li_state) & li_state %in% DMV_STATES)
+
+# Step 3: Overall combined DMV retention rate (AC2.1).
+dmv_overall <- inst_geo_dmv %>%
+  dplyr::summarise(
+    n_institutions = dplyr::n_distinct(unitid),
+    n_alumni_total = sum(n_alumni, na.rm = TRUE),
+    n_alumni_in_dmv = sum(n_alumni[is_dmv], na.rm = TRUE),
+    dmv_retention_rate = n_alumni_in_dmv / n_alumni_total
+  )
+
+message(sprintf(
+  "DMV overall retention rate: %.1f%%  (%d institutions, %d total alumni)",
+  dmv_overall$dmv_retention_rate * 100,
+  dmv_overall$n_institutions,
+  dmv_overall$n_alumni_total
+))
+
+# Step 4: DMV retention rate by institution type (AC2.2).
+dmv_by_type <- inst_geo_dmv %>%
+  dplyr::group_by(inst_type) %>%
+  dplyr::summarise(
+    n_institutions     = dplyr::n_distinct(unitid),
+    n_alumni_total     = sum(n_alumni, na.rm = TRUE),
+    n_alumni_in_dmv    = sum(n_alumni[is_dmv], na.rm = TRUE),
+    dmv_retention_rate = n_alumni_in_dmv / n_alumni_total,
+    .groups = "drop"
+  )
+
+# Step 5: Institution-level DMV retention rate (AC2.3).
+dmv_by_institution <- inst_geo_dmv %>%
+  dplyr::group_by(unitid, inst_name, state = inst_state, inst_type) %>%
+  dplyr::summarise(
+    n_alumni_total     = sum(n_alumni, na.rm = TRUE),
+    n_alumni_in_dmv    = sum(n_alumni[is_dmv], na.rm = TRUE),
+    dmv_retention_rate = n_alumni_in_dmv / n_alumni_total,
+    .groups = "drop"
+  ) %>%
+  dplyr::arrange(state, inst_type, dplyr::desc(dmv_retention_rate))
+
+message("DMV metric computed for ", nrow(dmv_by_institution), " institutions.")
 
 # =============================================================================
 # SECTION 7: OUTPUT
