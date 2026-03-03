@@ -6,7 +6,7 @@
 # - Does not fail if the directory already exists
 
 TEST_NAME="ac3-4-output-dir-creation"
-PROJECT_ROOT="dmv-retention"
+PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 
 echo "Running test: $TEST_NAME"
 echo "Purpose: Verify output/ directory is auto-created (AC3.4)"

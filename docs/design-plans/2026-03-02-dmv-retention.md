@@ -93,7 +93,7 @@ Institutions whose home-state geography does not appear in their top-15 geos are
 
 ## Existing Patterns
 
-This is a new project. No existing R codebase to follow. The design borrows conventions from the Investability project (`Investability/Investability_v2.R`):
+This is a new project. No existing R codebase to follow. The design borrows conventions from the Investability project (`<path-to-investability-repo>/Investability_v2.R`):
 
 - CONFIG block at top of script with named constants
 - `on.exit()` or explicit close for any connections (not needed here — file-only data)

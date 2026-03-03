@@ -6,7 +6,7 @@
 
 set -e
 
-PROJECT_ROOT="dmv-retention"
+PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TESTS_DIR="${PROJECT_ROOT}/tests"
 
 # Colors for output

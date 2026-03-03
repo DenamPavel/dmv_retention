@@ -6,7 +6,7 @@
 # when given an invalid path to a required data file.
 
 TEST_NAME="ac1-5-missing-data-file"
-PROJECT_ROOT="dmv-retention"
+PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 TEST_SCRIPT="${PROJECT_ROOT}/dmv_retention.R"
 TEMP_SCRIPT=$(mktemp)
 EXIT_CODE=0

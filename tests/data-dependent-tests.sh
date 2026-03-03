@@ -7,7 +7,7 @@
 #
 # Covers ACs: AC1.2, AC1.3, AC2.1, AC2.2, AC2.3, AC3.1, AC3.2, AC3.3
 
-PROJECT_ROOT="dmv-retention"
+PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SCRIPT_PATH="${PROJECT_ROOT}/dmv_retention.R"
 DATA_DIR="${PROJECT_ROOT}/data"
 

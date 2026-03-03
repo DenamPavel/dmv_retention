@@ -5,16 +5,16 @@ _Generated from implementation plan: `docs/implementation-plans/2026-03-02-dmv-r
 ## Prerequisites
 
 - R 4.0+ installed with packages `haven` and `dplyr`
-- ICPSR data downloaded from https://www.icpsr.umich.edu/web/ICPSR/studies/38762 and placed in `dmv-retention/data/`
+- ICPSR data downloaded from https://www.icpsr.umich.edu/web/ICPSR/studies/38762 and placed in `<repo-root>/data/`
 - File paths updated in `dmv_retention.R` SECTION 1 (CONFIG) to point to the actual `.dta` filenames
 - Access to Conzelmann et al. (2023) paper: https://doi.org/10.1002/pam.22524
-- All automated tests passing: `bash dmv-retention/tests/run-all-tests.sh`
+- All automated tests passing: `bash <repo-root>/tests/run-all-tests.sh`
 
 ## Phase 1: Data Loading and Error Handling
 
 | Step | Action | Expected |
 |------|--------|----------|
-| 1.1 | Open a terminal. Run `cd dmv-retention && Rscript dmv_retention.R 2>&1` with correct CONFIG paths pointing to real ICPSR data files. | Script runs to completion. Console prints "--- Loading ICPSR data files ---" followed by row/column counts for inst_geo, crosswalk, and inst_meta. No "file not found at" errors. Exit code is 0. |
+| 1.1 | Open a terminal. Run `cd <repo-root> && Rscript dmv_retention.R 2>&1` with correct CONFIG paths pointing to real ICPSR data files. | Script runs to completion. Console prints "--- Loading ICPSR data files ---" followed by row/column counts for inst_geo, crosswalk, and inst_meta. No "file not found at" errors. Exit code is 0. |
 | 1.2 | Inspect the console output for "Data loading complete". Confirm row counts are plausible: inst_geo (10,000-50,000 rows), crosswalk (200-500 rows), inst_meta (1,000-5,000 rows). | All three files load with row counts within expected ranges. No out-of-range warnings appear. |
 | 1.3 | Temporarily edit `dmv_retention.R` line 9 to `ICPSR_INST_GEO_PATH <- "data/NONEXISTENT.dta"`. Run `Rscript dmv_retention.R 2>&1; echo "Exit: $?"`. | Output contains "inst_geo file not found at: data/NONEXISTENT.dta" and instructions referencing ICPSR/README/download. Exit code is non-zero. Restore the original path after testing. |
 
@@ -53,14 +53,14 @@ _Generated from implementation plan: `docs/implementation-plans/2026-03-02-dmv-r
 **Steps:**
 
 1. Ensure CONFIG paths in `dmv_retention.R` (lines 8-10) point to real ICPSR `.dta` files.
-2. Delete `output/` directory: `rm -rf dmv-retention/output`
-3. Run: `cd dmv-retention && Rscript dmv_retention.R 2>&1 | tee /tmp/dmv_full_output.txt; echo "Exit: $?"`
+2. Delete `output/` directory: `rm -rf <repo-root>/output`
+3. Run: `cd <repo-root> && Rscript dmv_retention.R 2>&1 | tee /tmp/dmv_full_output.txt; echo "Exit: $?"`
 4. Verify exit code is 0.
 5. Verify `output/state_retention.csv` exists with 51+ unique states and 3 institution types.
 6. Verify `output/dmv_retention_by_institution.csv` exists with DC/MD/VA institutions.
 7. In `/tmp/dmv_full_output.txt`, verify: (a) data loading messages, (b) computation messages, (c) DMV overall rate, (d) formatted summary table, (e) "Script complete" at the end.
 8. Confirm no R error messages (lines starting with "Error in" or "Error:") in the output.
-9. Restore `.gitkeep`: `touch dmv-retention/output/.gitkeep`
+9. Restore `.gitkeep`: `touch <repo-root>/output/.gitkeep`
 
 ## Human Verification Required
 

@@ -74,7 +74,7 @@ bash tests/data-dependent-tests.sh
 Data-dependent tests will print:
 ```
 SKIP: data/ directory not found
-These tests require ICPSR data files to be present in: dmv-retention/data
+These tests require ICPSR data files to be present in: <repo-root>/data
 Tests skipped (this is expected if ICPSR data has not been downloaded yet)
 ```
 
