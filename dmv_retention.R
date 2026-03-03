@@ -46,8 +46,16 @@ noRowNamesCSV <- function(x, file) {
 #   published — data frame with columns: state, inst_type, published_rate
 #   tolerance — maximum allowed absolute difference (in rate units, e.g., 0.02 = 2pp)
 validate_state_retention <- function(computed, published, tolerance) {
-  # Placeholder — implemented in Phase 3
-  stop("validate_state_retention() not yet implemented")
+  result <- dplyr::left_join(published, computed, by = c("state", "inst_type")) %>%
+    dplyr::mutate(
+      diff      = abs(retention_rate - published_rate),
+      pass      = !is.na(diff) & diff <= tolerance,
+      computed  = round(retention_rate * 100, 1),
+      reference = round(published_rate * 100, 1),
+      diff_pp   = round(diff * 100, 1)
+    ) %>%
+    dplyr::select(state, inst_type, reference, computed, diff_pp, pass)
+  result
 }
 
 # =============================================================================
@@ -243,6 +251,89 @@ for (itype in c("4yr_public", "4yr_private_nonprofit", "2yr")) {
 }
 
 message("State retention computed for ", nrow(state_retention), " state × inst_type rows.")
+
+# ---------------------------------------------------------------------------
+# Validation: spot-check against Conzelmann et al. (2023) Appendix Figure A4
+# ---------------------------------------------------------------------------
+# IMPORTANT: Replace the values below with the actual published values from
+# Appendix Figure A4 of the paper. Values are in-state retention rates (0–1).
+# Read at least 10 state × inst_type pairs spanning low/mid/high retention.
+# The paper: https://doi.org/10.1002/pam.22524
+#
+# Format: state (2-letter), inst_type ("4yr_public" / "4yr_private_nonprofit" / "2yr"),
+#         published_rate (decimal 0–1, e.g., 0.72 for 72%)
+
+PUBLISHED_RETENTION <- data.frame(
+  state = c(
+    "CA", "TX", "NY", "FL", "IL",
+    "MA", "NY", "PA",
+    "CA", "TX"
+  ),
+  inst_type = c(
+    "4yr_public", "4yr_public", "4yr_public", "4yr_public", "4yr_public",
+    "4yr_private_nonprofit", "4yr_private_nonprofit", "4yr_private_nonprofit",
+    "2yr", "2yr"
+  ),
+  # ---- REPLACE THESE NA VALUES WITH ACTUAL FIGURE A4 VALUES ----
+  # Values are in-state retention rates (0–1), e.g., 0.72 for 72%.
+  # Read them from Appendix Figure A4 of the paper:
+  # https://doi.org/10.1002/pam.22524
+  published_rate = c(
+    NA_real_,  # CA 4yr_public
+    NA_real_,  # TX 4yr_public
+    NA_real_,  # NY 4yr_public
+    NA_real_,  # FL 4yr_public
+    NA_real_,  # IL 4yr_public
+    NA_real_,  # MA 4yr_private_nonprofit
+    NA_real_,  # NY 4yr_private_nonprofit
+    NA_real_,  # PA 4yr_private_nonprofit
+    NA_real_,  # CA 2yr
+    NA_real_   # TX 2yr
+  ),
+  # ---- END PLACEHOLDER VALUES ----
+  stringsAsFactors = FALSE
+)
+
+# Remove placeholder rows that haven't been filled in yet.
+PUBLISHED_RETENTION <- PUBLISHED_RETENTION %>%
+  dplyr::filter(!is.na(published_rate))
+
+if (nrow(PUBLISHED_RETENTION) == 0) {
+  warning(
+    "VALIDATION SKIPPED: No reference values in PUBLISHED_RETENTION.\n",
+    "Populate the PUBLISHED_RETENTION tribble in SECTION 5 with values from\n",
+    "Appendix Figure A4 of Conzelmann et al. (2023) to enable validation."
+  )
+} else {
+  validation_result <- validate_state_retention(
+    computed  = state_retention,
+    published = PUBLISHED_RETENTION,
+    tolerance = VALIDATION_TOLERANCE_PP / 100   # convert pp to rate units
+  )
+
+  n_total  <- nrow(validation_result)
+  n_pass   <- sum(validation_result$pass, na.rm = TRUE)
+  pass_rate <- n_pass / n_total
+
+  message("\n--- Validation spot-check vs. Appendix Figure A4 ---")
+  print(validation_result, n = Inf)
+  message(sprintf(
+    "\nResult: %d/%d checks pass (%.0f%%)  [threshold: %.0f%%]",
+    n_pass, n_total, pass_rate * 100, VALIDATION_MIN_PASS_RATE * 100
+  ))
+
+  if (pass_rate < VALIDATION_MIN_PASS_RATE) {
+    warning(
+      sprintf(
+        "VALIDATION WARNING: Only %.0f%% of spot-checks passed (threshold: %.0f%%).\n",
+        pass_rate * 100, VALIDATION_MIN_PASS_RATE * 100
+      ),
+      "Review methodology before trusting the DMV metric in Section 6."
+    )
+  } else {
+    message("VALIDATION PASSED: Methodology confirmed against published paper values.")
+  }
+}
 
 # =============================================================================
 # SECTION 6: DMV COMBINED METRIC
