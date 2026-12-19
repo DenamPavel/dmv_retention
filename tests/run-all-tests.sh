@@ -107,7 +107,7 @@ if [ "$OVERALL_FAILED" -eq 0 ]; then
     echo "Notes:"
     echo "  - Data-dependent tests skipped because ICPSR data is not available"
     echo "  - This is expected behavior until data files are downloaded"
-    echo "  - Once data is available in /data/, data-dependent tests will run"
+    echo "  - Once data is available in Project Data/, data-dependent tests will run"
     echo ""
     exit 0
 else

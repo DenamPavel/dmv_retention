@@ -73,7 +73,7 @@ bash tests/data-dependent-tests.sh
 ### When ICPSR Data is Missing
 Data-dependent tests will print:
 ```
-SKIP: data/ directory not found
+SKIP: Project Data/ directory not found
 These tests require ICPSR data files to be present in: <repo-root>/data
 Tests skipped (this is expected if ICPSR data has not been downloaded yet)
 ```
@@ -119,7 +119,7 @@ These R scripts test isolated warning code paths:
 ### Data-Dependent Tests
 This shell script wraps the main `dmv_retention.R` and verifies output:
 
-- Skips if `data/` directory does not exist or contains no `.dta` files
+- Skips if `Project Data/` directory does not exist or contains no `.dta` files
 - Runs the full script and captures output
 - Verifies CSV files, headers, row counts, and console output
 

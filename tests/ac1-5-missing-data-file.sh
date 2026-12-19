@@ -19,7 +19,6 @@ cp "$TEST_SCRIPT" "$TEMP_SCRIPT"
 
 # Replace CONFIG paths with invalid paths
 sed -i '' 's|^ICPSR_INST_GEO_PATH.*|ICPSR_INST_GEO_PATH  <- "data/NONEXISTENT_FILE_INST_GEO.dta"|' "$TEMP_SCRIPT"
-sed -i '' 's|^ICPSR_CROSSWALK_PATH.*|ICPSR_CROSSWALK_PATH <- "data/NONEXISTENT_FILE_CROSSWALK.dta"|' "$TEMP_SCRIPT"
 sed -i '' 's|^ICPSR_INST_META_PATH.*|ICPSR_INST_META_PATH <- "data/NONEXISTENT_FILE_INST_META.dta"|' "$TEMP_SCRIPT"
 
 # Run the script and capture output and exit code

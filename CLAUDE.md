@@ -1,6 +1,6 @@
 # DMV Graduate Retention — CLAUDE.md
 
-_Last verified: 2026-03-03_
+_Last verified: 2026-12-19_
 
 ## Purpose
 
@@ -21,17 +21,16 @@ No other packages are used. Install with `install.packages(c("haven", "dplyr"))`
 
 ## Data Sources
 
-All data files are downloaded manually from ICPSR and stored in `data/` (excluded from git).
+Downloaded manually from openICPSR project 170381 V4 (https://doi.org/10.3886/E170381V4)
+into `Project Data/` (gitignored; the data cannot be redistributed). Two files are used:
 
-- `inst_geo` -- one row per institution x LinkedIn geography pair. Required columns:
-  `unitid`, `li_geo_id`, `n_alumni`. The file may contain additional columns (e.g., `share`)
-  but only these three are used. Approximately 2,600 institutions x up to 15 geos.
-- `crosswalk` -- LinkedIn geography to CBSA to state mapping. Required columns:
-  `li_geo_id`, `cbsa_code`, `state`. Approximately 278 rows.
-- `inst_meta` -- institution metadata. Required columns: `unitid`, `inst_name`, `state`,
-  `inst_type`.
+- `Project Data/Data/CollegeMarketShares_state.dta` (`inst_geo`) -- one row per institution x
+  destination state, plus an `UNLOCATED` row. Used columns: `unitid`, `instnm`, `stabbr`,
+  `geo_stabbr`, `geo_count_state`, `geo_count_state_adj`, `alum_uscount`.
+- `Project Data/Data/InstitutionFile.dta` (`inst_meta`) -- institution metadata. Used columns:
+  `unitid`, `instnm`, `stabbr`, `inst_iclevel`, `inst_control`, `pginstate`, `pginstate_adj`.
 
-See `README.md` for ICPSR download instructions and exact file paths.
+The crosswalk and substate files are not used.
 
 ## Script Structure
 
@@ -39,9 +38,9 @@ See `README.md` for ICPSR download instructions and exact file paths.
 dmv_retention.R
   Section 1: CONFIG       -- user-configurable paths and constants
   Section 2: LIBRARIES    -- library() calls (haven, dplyr)
-  Section 3: HELPERS      -- noRowNamesCSV(), validate_state_retention()
+  Section 3: HELPERS      -- noRowNamesCSV(), validate_against_paper()
   Section 4: DATA LOADING -- load .dta files; check_file_exists(), check_cols_present()
-  Section 5: STATE RETENTION -- state-level in-state retention + validation spot-check
+  Section 5: STATE RETENTION -- state-level in-state retention + validation vs pginstate
   Section 6: DMV METRIC   -- combined DC+MD+VA retention rate
   Section 7: OUTPUT       -- write CSVs, print summary table
 ```
@@ -56,7 +55,9 @@ dmv_retention.R
 | `n_institutions` | integer | Number of institutions contributing to rate |
 | `retention_rate` | numeric | In-state retention rate (0–1) |
 | `n_alumni_total` | integer | Total LinkedIn alumni across all geos |
-| `n_alumni_in_state` | integer | Alumni in home-state geos |
+| `n_alumni_in_state` | integer | Alumni in home state (unadjusted, paper's method) |
+| `retention_rate_adj` | numeric | In-state rate using population-adjusted counts |
+| `n_alumni_in_state_adj` | numeric | Alumni in home state, adjusted (fractional) |
 
 ### `output/dmv_retention_by_institution.csv`
 | Column | Type | Description |
@@ -67,31 +68,38 @@ dmv_retention.R
 | `inst_type` | character | "4yr_public", "4yr_private_nonprofit", "2yr" |
 | `dmv_retention_rate` | numeric | Share of alumni in any DMV geo (0–1) |
 | `n_alumni_total` | integer | Total LinkedIn alumni |
-| `n_alumni_in_dmv` | integer | Alumni in DMV geos |
+| `n_alumni_in_dmv` | integer | Alumni in DMV states (unadjusted) |
+| `dmv_retention_rate_adj` | numeric | DMV rate using population-adjusted counts |
+| `n_alumni_in_dmv_adj` | numeric | Alumni in DMV states, adjusted (fractional) |
 
 ## Invariants
 
 - Institution types are always one of exactly three strings: `"4yr_public"`,
   `"4yr_private_nonprofit"`, `"2yr"`. Stata labels are recoded in Section 5.
-- Output CSV column order and names are fixed contracts (see tables above). Do not reorder.
-- `data/` is never committed to git. All `.dta` files are local-only.
-- The validation spot-check in Section 5 compares computed rates against published values
-  from Conzelmann et al. (2023) Appendix Figure A4. It warns if the pass rate falls below
-  `VALIDATION_MIN_PASS_RATE` (default 80%). The `PUBLISHED_RETENTION` data frame ships with
-  placeholder `NA` values -- populate it with real values to enable validation.
+- Output CSV column order and names are fixed contracts (see tables above); new columns go at
+  the end. `tests/data-dependent-tests.sh` checks the exact headers. If you change outputs,
+  update that test and the column tables in `README.md`.
+- `Project Data/` is never committed.
+- Section 5 validation compares each institution's in-state share with the paper's `pginstate`
+  and `pginstate_adj` (percent, 0-100) and warns on any difference over
+  `VALIDATION_TOLERANCE_PP`. As of 2026-12-19 all 2,600 institutions match exactly.
+  This is internal consistency only (`pginstate` is derived from the same state file). The
+  external check is `PUBLISHED_A4` (Appendix Figure A4, 101 state values): all match.
 
 ## Known Gotchas
 
-- **Top-15 cap:** ICPSR only includes the 15 most common alumni locations per institution.
-  Institutions whose home metro falls outside the top 15 are excluded from the retention
-  numerator (not counted as zero). A warning is logged for each such institution.
-- **Multi-state metros:** LinkedIn geographies like "Greater Washington DC Area" span DC, MD,
-  and VA. Any geo whose CBSA maps to any DMV state is counted as DMV-retained.
-- **Retention formula:** numerator = alumni from institution i in target geography G;
-  denominator = all alumni from institution i across all observed geos.
-- **Institution types:** `"4yr_public"`, `"4yr_private_nonprofit"`, `"2yr"` -- must match
-  exactly throughout script and in outputs. Recode mapping is in Section 5.
-- **haven encoding:** The ICPSR .dta files use Stata 14+ format; encoding is auto-detected.
-  If you encounter garbled text in string columns, check the Stata version of the source file.
-- **Validation placeholders:** The `PUBLISHED_RETENTION` data frame in Section 5 ships with
-  all `NA_real_` values. Validation is skipped until real values are filled in.
+- **Unadjusted counts follow the paper's metro rule (footnote 20):** each LinkedIn area goes to the state in its name, except that alumni in an institution's
+  own or nearest metro count toward its home state even across state lines. For Georgetown
+  (DC), VA count is 0; for George Mason (VA), DC count is 0. This is intended, not a bug.
+  `_adj` counts split multi-state metros by 2010 population; DC in-state falls from 46.7% to
+  4.4% under adjustment.
+  Consequence: alumni of non-Washington-area MD/VA colleges living in the Washington area
+  count as DC (UVA: DC 10,446 vs VA 9,766), so unadjusted MD/VA in-state rates understate
+  in-state residence. The DMV-wide rate is unaffected.
+- **Denominator:** `alum_uscount` includes US alumni with unresolved location; numerators
+  exclude the `UNLOCATED` row, so unlocated alumni count as not retained.
+- **Group rates are pooled** (sum of counts / sum of totals), not averages of institution rates.
+- **Appendix Figure A4** prints integer state rates (truncated, not rounded) that `pdftotext` drops; Section 5 validates all 101 values, transcribed by hand from the rendered figure.
+- **CSV encoding:** the `.csv` copies of the ICPSR files are latin-1; the script reads `.dta`.
+- **Synthetic R tests** (`tests/ac1-4-*.R`, `tests/ac2-5-*.R`) re-implement warning logic
+  inline rather than calling the script; `ac1-4` still models the old top-15 geo structure.

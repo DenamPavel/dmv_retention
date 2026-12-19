@@ -1,118 +1,118 @@
-"unitid","inst_name","state","inst_type","dmv_retention_rate","n_alumni_total","n_alumni_in_dmv"
-131876,"Trinity Washington University","DC","4yr_private_nonprofit",0.869316147511636,2793,2428
-131283,"Catholic University of America","DC","4yr_private_nonprofit",0.519276629570747,10064,5226
-131159,"American University","DC","4yr_private_nonprofit",0.495458789576437,23562,11674
-131450,"Gallaudet University","DC","4yr_private_nonprofit",0.485800833017796,2641,1283
-131469,"George Washington University","DC","4yr_private_nonprofit",0.467220381690075,42862,20026
-131520,"Howard University","DC","4yr_private_nonprofit",0.456476444032874,17278,7887
-131496,"Georgetown University","DC","4yr_private_nonprofit",0.424160482958118,31804,13490
-131399,"University of the District of Columbia","DC","4yr_public",0.87246891651865,5630,4912
-163657,"Prince George's Community College","MD","2yr",0.906267838794383,8759,7938
-161864,"Baltimore City Community College","MD","2yr",0.886378103119032,3142,2785
-163426,"Montgomery College","MD","2yr",0.854646370280815,18197,15552
-434672,"Community College of Baltimore County","MD","2yr",0.842317420170724,12652,10657
-162122,"College of Southern Maryland","MD","2yr",0.840597539543058,5690,4783
-405872,"Carroll Community College","MD","2yr",0.839853747714808,2735,2297
-162690,"Hagerstown Community College","MD","2yr",0.839295695919508,3578,3003
-162104,"Cecil College","MD","2yr",0.830551989730424,1558,1294
-162779,"Howard Community College","MD","2yr",0.82993931220499,7415,6154
-161767,"Anne Arundel Community College","MD","2yr",0.807762596814899,11491,9282
-162557,"Frederick Community College","MD","2yr",0.795967565198334,4563,3632
-164313,"Wor-Wic Community College","MD","2yr",0.757281553398058,1648,1248
-162168,"Chesapeake College","MD","2yr",0.725618631732169,1374,997
-162609,"Garrett College","MD","2yr",0.655378486055777,502,329
-162706,"Harford Community College","MD","2yr",0.596120186697783,6856,4087
-161688,"Allegany College of Maryland","MD","2yr",0.589322381930185,1461,861
-163578,"Notre Dame of Maryland University","MD","4yr_private_nonprofit",0.806368960468521,2732,2203
-162760,"Hood College","MD","4yr_private_nonprofit",0.779848389134555,3166,2469
-164173,"Stevenson University","MD","4yr_private_nonprofit",0.762286073166902,6369,4855
-162210,"Washington Adventist University","MD","4yr_private_nonprofit",0.732919254658385,1288,944
-164270,"McDaniel College","MD","4yr_private_nonprofit",0.684086072357531,4229,2893
-162061,"Capitol Technology University","MD","4yr_private_nonprofit",0.604619565217391,1472,890
-163462,"Mount St. Mary's University","MD","4yr_private_nonprofit",0.599828864803195,3506,2103
-163532,"Ner Israel Rabbinical College","MD","4yr_private_nonprofit",0.560283687943262,282,158
-164216,"Washington College","MD","4yr_private_nonprofit",0.51209398756047,2894,1482
-162654,"Goucher College","MD","4yr_private_nonprofit",0.457777777777778,3600,1648
-163295,"Maryland Institute College of Art","MD","4yr_private_nonprofit",0.418762300459217,4573,1915
-163046,"Loyola University Maryland","MD","4yr_private_nonprofit",0.409012430939227,11584,4738
-162928,"Johns Hopkins University","MD","4yr_private_nonprofit",0.401871426095997,28855,11596
-163976,"St. John's College","MD","4yr_private_nonprofit",0.322410147991543,946,305
-162283,"Coppin State University","MD","4yr_public",0.869949867295783,3391,2950
-162007,"Bowie State University","MD","4yr_public",0.85176539247155,6854,5838
-161873,"University of Baltimore","MD","4yr_public",0.825660985102671,7451,6152
-163338,"University of Maryland Eastern Shore","MD","4yr_public",0.815571155073389,4701,3834
-162584,"Frostburg State University","MD","4yr_public",0.800144196106705,6935,5549
-163268,"University of Maryland-Baltimore County","MD","4yr_public",0.765315086226825,21629,16553
-163453,"Morgan State University","MD","4yr_public",0.750688574413525,10529,7904
-163912,"St. Mary's College of Maryland","MD","4yr_public",0.737765466297322,3249,2397
-163851,"Salisbury University","MD","4yr_public",0.732950981270723,11159,8179
-164076,"Towson University","MD","4yr_public",0.727714608106935,34563,25152
-163286,"University of Maryland-College Park","MD","4yr_public",0.638511551482358,70597,45077
-163259,"University of Maryland, Baltimore","MD","4yr_public",0.603636363636364,275,166
-163204,"University of Maryland-University College","MD","4yr_public",0.518246569780229,59107,30632
-232450,"John Tyler Community College","VA","2yr",0.893216924110141,4467,3990
-233037,"Paul D Camp Community College","VA","2yr",0.878651685393258,445,391
-232414,"J Sargeant Reynolds Community College","VA","2yr",0.876850393700787,6350,5568
-233639,"Southside Virginia Community College","VA","2yr",0.875,1776,1554
-232575,"Lord Fairfax Community College","VA","2yr",0.867996201329535,3159,2742
-233338,"Richard Bland College","VA","2yr",0.856410256410256,975,835
-233310,"Rappahannock Community College","VA","2yr",0.855633802816901,1136,972
-232946,"Northern Virginia Community College","VA","2yr",0.842383819836362,37033,31196
-232195,"Germanna Community College","VA","2yr",0.83844992450931,3974,3332
-231873,"Dabney S Lancaster Community College","VA","2yr",0.834080717488789,446,372
-233754,"Thomas Nelson Community College","VA","2yr",0.829943192230163,5457,4529
-231697,"Central Virginia Community College","VA","2yr",0.823262839879154,1986,1635
-233949,"Virginia Western Community College","VA","2yr",0.821104485351309,3857,3167
-233903,"Virginia Highlands Community College","VA","2yr",0.815668202764977,868,708
-233116,"Piedmont Virginia Community College","VA","2yr",0.80806142034549,2084,1684
-232052,"Eastern Shore Community College","VA","2yr",0.785016286644951,307,241
-231536,"Blue Ridge Community College","VA","2yr",0.780748663101604,374,292
-233772,"Tidewater Community College","VA","2yr",0.778645686990728,17795,13856
-232867,"New River Community College","VA","2yr",0.772466539196941,2092,1616
-231882,"Danville Community College","VA","2yr",0.673659673659674,429,289
-233019,"Patrick Henry Community College","VA","2yr",0.628106255355613,1167,733
-234377,"Wytheville Community College","VA","2yr",0.268640350877193,912,245
-233648,"Southwest Virginia Community College","VA","2yr",0.103163686382393,727,75
-233356,"Bon Secours Memorial College of Nursing","VA","4yr_private_nonprofit",0.901818181818182,275,248
-231581,"Bridgewater College","VA","4yr_private_nonprofit",0.815480557593544,2726,2223
-232672,"Mary Baldwin University","VA","4yr_private_nonprofit",0.784628745115067,2303,1807
-449931,"Averett University-Non-Traditional Programs","VA","4yr_private_nonprofit",0.784037558685446,213,167
-232885,"Sentara College of Health Sciences","VA","4yr_private_nonprofit",0.780612244897959,392,306
-234173,"Virginia Wesleyan University","VA","4yr_private_nonprofit",0.767728674203494,1946,1494
-231420,"Averett University","VA","4yr_private_nonprofit",0.767383059418458,3164,2428
-233295,"Randolph-Macon College","VA","4yr_private_nonprofit",0.738425009893154,2527,1866
-232706,"Marymount University","VA","4yr_private_nonprofit",0.737037587282722,6731,4961
-232089,"Ferrum College","VA","4yr_private_nonprofit",0.736526946107784,1837,1353
-234164,"Virginia Union University","VA","4yr_private_nonprofit",0.710357470210816,2182,1550
-232609,"University of Lynchburg","VA","4yr_private_nonprofit",0.710114942528736,4350,3089
-233541,"Shenandoah University","VA","4yr_private_nonprofit",0.699280847842544,5284,3695
-232043,"Eastern Mennonite University","VA","4yr_private_nonprofit",0.627918287937743,2056,1291
-232256,"Hampden-Sydney College","VA","4yr_private_nonprofit",0.619336758524054,2141,1326
-233301,"Randolph College","VA","4yr_private_nonprofit",0.588235294117647,1037,610
-232025,"Emory & Henry College","VA","4yr_private_nonprofit",0.56710628394104,1289,731
-233426,"Roanoke College","VA","4yr_private_nonprofit",0.557330584900799,3881,2163
-231554,"Bluefield College","VA","4yr_private_nonprofit",0.542827657378741,969,526
-232308,"Hollins University","VA","4yr_private_nonprofit",0.504041570438799,1732,873
-233718,"Sweet Briar College","VA","4yr_private_nonprofit",0.500902527075812,1108,555
-233374,"University of Richmond","VA","4yr_private_nonprofit",0.473531042128603,7216,3417
-231651,"Regent University","VA","4yr_private_nonprofit",0.471392587261605,8337,3930
-232265,"Hampton University","VA","4yr_private_nonprofit",0.464621474517566,8084,3756
-234207,"Washington and Lee University","VA","4yr_private_nonprofit",0.293292169520067,3563,1045
-233611,"Southern Virginia University","VA","4yr_private_nonprofit",0.2701317715959,1366,369
-232557,"Liberty University","VA","4yr_private_nonprofit",0.252491147162975,85001,21462
-458113,"Bethel College","VA","4yr_private_nonprofit",0.0664739884393064,346,23
-232566,"Longwood University","VA","4yr_public",0.854950568097978,6777,5794
-231712,"Christopher Newport University","VA","4yr_public",0.801860173476852,9569,7673
-232186,"George Mason University","VA","4yr_public",0.771467960945025,52951,40850
-232937,"Norfolk State University","VA","4yr_public",0.767553793884485,7064,5422
-233897,"The University of Virginia's College at Wise","VA","4yr_public",0.766060606060606,1650,1264
-232681,"University of Mary Washington","VA","4yr_public",0.761345758199201,8263,6291
-234030,"Virginia Commonwealth University","VA","4yr_public",0.754755087999645,45057,34007
-232982,"Old Dominion University","VA","4yr_public",0.74282982791587,33472,24864
-233277,"Radford University","VA","4yr_public",0.72966155139794,14271,10413
-234155,"Virginia State University","VA","4yr_public",0.710016037323225,6859,4870
-232423,"James Madison University","VA","4yr_public",0.628659726740403,36888,23190
-233921,"Virginia Polytechnic Institute and State University","VA","4yr_public",0.5808976761291,57103,33171
-234085,"Virginia Military Institute","VA","4yr_public",0.571995669433418,2771,1585
-231624,"College of William and Mary","VA","4yr_public",0.552380952380952,14175,7830
-234076,"University of Virginia-Main Campus","VA","4yr_public",0.509098968209018,40609,20674
+"unitid","inst_name","state","inst_type","dmv_retention_rate","n_alumni_total","n_alumni_in_dmv","dmv_retention_rate_adj","n_alumni_in_dmv_adj"
+131876,"Trinity Washington University","DC","4yr_private_nonprofit",0.869316147511636,2793,2428,0.826147063358814,2307.42874796117
+131283,"Catholic University of America","DC","4yr_private_nonprofit",0.519276629570747,10064,5226,0.495207137705912,4983.76463387229
+131159,"American University","DC","4yr_private_nonprofit",0.495458789576437,23562,11674,0.470919529038414,11095.8059432031
+131450,"Gallaudet University","DC","4yr_private_nonprofit",0.485800833017796,2641,1283,0.461989636805207,1220.11463080255
+131469,"George Washington University","DC","4yr_private_nonprofit",0.467220381690075,42862,20026,0.444132133632153,19036.3915117413
+131520,"Howard University","DC","4yr_private_nonprofit",0.456476444032874,17278,7887,0.434846351890725,7513.27526796794
+131496,"Georgetown University","DC","4yr_private_nonprofit",0.424160482958118,31804,13490,0.403223187628995,12824.1102593526
+131399,"University of the District of Columbia","DC","4yr_public",0.87246891651865,5630,4912,0.827850836412984,4660.8002090051
+163657,"Prince George's Community College","MD","2yr",0.906267838794383,8759,7938,0.861185562922224,7543.12434563576
+161864,"Baltimore City Community College","MD","2yr",0.886378103119032,3142,2785,0.88351069459351,2775.99060241281
+163426,"Montgomery College","MD","2yr",0.854646370280815,18197,15552,0.812109692728331,14777.9600785774
+434672,"Community College of Baltimore County","MD","2yr",0.842317420170724,12652,10657,0.839439822934444,10620.5926397666
+162122,"College of Southern Maryland","MD","2yr",0.840597539543058,5690,4783,0.800349564980665,4553.98902473999
+405872,"Carroll Community College","MD","2yr",0.839853747714808,2735,2297,0.837967988192032,2291.84244770521
+162690,"Hagerstown Community College","MD","2yr",0.839295695919508,3578,3003,0.800978901899518,2865.90251099648
+162104,"Cecil College","MD","2yr",0.830551989730424,1558,1294,0.150010459252645,233.716295515621
+162779,"Howard Community College","MD","2yr",0.82993931220499,7415,6154,0.819753099511657,6078.46923287894
+161767,"Anne Arundel Community College","MD","2yr",0.807762596814899,11491,9282,0.801000480652304,9204.29652317562
+162557,"Frederick Community College","MD","2yr",0.795967565198334,4563,3632,0.763679350172388,3484.66887483661
+164313,"Wor-Wic Community College","MD","2yr",0.757281553398058,1648,1248,0.380853700390828,627.646898244085
+162168,"Chesapeake College","MD","2yr",0.725618631732169,1374,997,0.757113033456214,1040.27330796884
+162609,"Garrett College","MD","2yr",0.655378486055777,502,329,0.356174435817176,178.799566780222
+162706,"Harford Community College","MD","2yr",0.596120186697783,6856,4087,0.594433096938484,4075.43331261025
+161688,"Allegany College of Maryland","MD","2yr",0.589322381930185,1461,861,0.332760977743569,486.163788483355
+163578,"Notre Dame of Maryland University","MD","4yr_private_nonprofit",0.806368960468521,2732,2203,0.796931922809028,2177.21801311427
+162760,"Hood College","MD","4yr_private_nonprofit",0.779848389134555,3166,2469,0.748437269402206,2369.55239492739
+164173,"Stevenson University","MD","4yr_private_nonprofit",0.762286073166902,6369,4855,0.756936644905031,4820.92949140014
+162210,"Washington Adventist University","MD","4yr_private_nonprofit",0.732919254658385,1288,944,0.698797472594744,900.05114470203
+164270,"McDaniel College","MD","4yr_private_nonprofit",0.684086072357531,4229,2893,0.672594929510283,2844.40395689899
+162061,"Capitol Technology University","MD","4yr_private_nonprofit",0.604619565217391,1472,890,0.584540346742565,860.443390405056
+163462,"Mount St. Mary's University","MD","4yr_private_nonprofit",0.599828864803195,3506,2103,0.583287271883107,2045.00517522217
+163532,"Ner Israel Rabbinical College","MD","4yr_private_nonprofit",0.560283687943262,282,158,0.559412739625174,157.754392574299
+164216,"Washington College","MD","4yr_private_nonprofit",0.51209398756047,2894,1482,0.491423512775732,1422.17964597297
+162654,"Goucher College","MD","4yr_private_nonprofit",0.457777777777778,3600,1648,0.453136404180575,1631.29105505007
+163295,"Maryland Institute College of Art","MD","4yr_private_nonprofit",0.418762300459217,4573,1915,0.415052570676896,1898.03540570544
+163046,"Loyola University Maryland","MD","4yr_private_nonprofit",0.409012430939227,11584,4738,0.404832832511837,4689.58353181712
+162928,"Johns Hopkins University","MD","4yr_private_nonprofit",0.401871426095997,28855,11596,0.392368445379571,11321.7914914275
+163976,"St. John's College","MD","4yr_private_nonprofit",0.322410147991543,946,305,0.31423571144207,297.266983024199
+162283,"Coppin State University","MD","4yr_public",0.869949867295783,3391,2950,0.862819904451403,2925.82229599471
+162007,"Bowie State University","MD","4yr_public",0.85176539247155,6854,5838,0.816384683652288,5595.50062175278
+161873,"University of Baltimore","MD","4yr_public",0.825660985102671,7451,6152,0.817731255392432,6092.91558392901
+163338,"University of Maryland Eastern Shore","MD","4yr_public",0.815571155073389,4701,3834,0.726753610582543,3416.46872334854
+162584,"Frostburg State University","MD","4yr_public",0.800144196106705,6935,5549,0.679843028794361,4714.7114046889
+163268,"University of Maryland-Baltimore County","MD","4yr_public",0.765315086226825,21629,16553,0.750724053758565,16237.410558744
+163453,"Morgan State University","MD","4yr_public",0.750688574413525,10529,7904,0.737691319404774,7767.15190201286
+163912,"St. Mary's College of Maryland","MD","4yr_public",0.737765466297322,3249,2397,0.71495404505475,2322.88569238288
+163851,"Salisbury University","MD","4yr_public",0.732950981270723,11159,8179,0.596863955519035,6660.40487963692
+164076,"Towson University","MD","4yr_public",0.727714608106935,34563,25152,0.71919821979528,24857.6480707843
+163286,"University of Maryland-College Park","MD","4yr_public",0.638511551482358,70597,45077,0.612960312599897,43273.1591886149
+163259,"University of Maryland, Baltimore","MD","4yr_public",0.603636363636364,275,166,0.588273881466401,161.77531740326
+163204,"University of Maryland-University College","MD","4yr_public",0.518246569780229,59107,30632,0.498896972283916,29488.3033407854
+232450,"John Tyler Community College","VA","2yr",0.893216924110141,4467,3990,0.890266525404475,3976.82056898179
+233037,"Paul D Camp Community College","VA","2yr",0.878651685393258,445,391,0.816814237138025,363.482335526421
+232414,"J Sargeant Reynolds Community College","VA","2yr",0.876850393700787,6350,5568,0.873131407845393,5544.38443981825
+233639,"Southside Virginia Community College","VA","2yr",0.875,1776,1554,0.836246597134634,1485.17395651111
+232575,"Lord Fairfax Community College","VA","2yr",0.867996201329535,3159,2742,0.824687877050171,2605.18900360149
+233338,"Richard Bland College","VA","2yr",0.856410256410256,975,835,0.847286271185638,826.104114405998
+233310,"Rappahannock Community College","VA","2yr",0.855633802816901,1136,972,0.814319989564653,925.067508145446
+232946,"Northern Virginia Community College","VA","2yr",0.842383819836362,37033,31196,0.800034269343846,29627.6690966106
+232195,"Germanna Community College","VA","2yr",0.83844992450931,3974,3332,0.801552699864537,3185.37042926167
+231873,"Dabney S Lancaster Community College","VA","2yr",0.834080717488789,446,372,0.835882193057481,372.803458103637
+233754,"Thomas Nelson Community College","VA","2yr",0.829943192230163,5457,4529,0.771166701719492,4208.25669128327
+231697,"Central Virginia Community College","VA","2yr",0.823262839879154,1986,1635,0.81966289150217,1627.85050252331
+233949,"Virginia Western Community College","VA","2yr",0.821104485351309,3857,3167,0.817303356472243,3152.33904591344
+233903,"Virginia Highlands Community College","VA","2yr",0.815668202764977,868,708,0.242772117959722,210.726198389039
+233116,"Piedmont Virginia Community College","VA","2yr",0.80806142034549,2084,1684,0.803237520119947,1673.94699192997
+232052,"Eastern Shore Community College","VA","2yr",0.785016286644951,307,241,0.71857802240266,220.603452877617
+231536,"Blue Ridge Community College","VA","2yr",0.780748663101604,374,292,0.77357639272428,289.317570878881
+233772,"Tidewater Community College","VA","2yr",0.778645686990728,17795,13856,0.721324026405683,12835.9610498891
+232867,"New River Community College","VA","2yr",0.772466539196941,2092,1616,0.775437201348163,1622.21462522036
+231882,"Danville Community College","VA","2yr",0.673659673659674,429,289,0.670812965533994,287.778762214083
+233019,"Patrick Henry Community College","VA","2yr",0.628106255355613,1167,733,0.627794594492277,732.636291772488
+234377,"Wytheville Community College","VA","2yr",0.268640350877193,912,245,0.347785999556026,317.180831595096
+233648,"Southwest Virginia Community College","VA","2yr",0.103163686382393,727,75,0.274223302715003,199.360341073807
+233356,"Bon Secours Memorial College of Nursing","VA","4yr_private_nonprofit",0.901818181818182,275,248,0.897567263863983,246.830997562595
+231581,"Bridgewater College","VA","4yr_private_nonprofit",0.815480557593544,2726,2223,0.798558118377275,2176.86943069645
+232672,"Mary Baldwin University","VA","4yr_private_nonprofit",0.784628745115067,2303,1807,0.772214181601202,1778.40926022757
+449931,"Averett University-Non-Traditional Programs","VA","4yr_private_nonprofit",0.784037558685446,213,167,0.76571676681801,163.097671332236
+232885,"Sentara College of Health Sciences","VA","4yr_private_nonprofit",0.780612244897959,392,306,0.724853927295346,284.142739499776
+234173,"Virginia Wesleyan University","VA","4yr_private_nonprofit",0.767728674203494,1946,1494,0.720521100880574,1402.1340623136
+231420,"Averett University","VA","4yr_private_nonprofit",0.767383059418458,3164,2428,0.750254094384518,2373.80395463262
+233295,"Randolph-Macon College","VA","4yr_private_nonprofit",0.738425009893154,2527,1866,0.724857910056521,1831.71593871283
+232706,"Marymount University","VA","4yr_private_nonprofit",0.737037587282722,6731,4961,0.700955907111415,4718.13421076693
+232089,"Ferrum College","VA","4yr_private_nonprofit",0.736526946107784,1837,1353,0.723189337499146,1328.49881298593
+234164,"Virginia Union University","VA","4yr_private_nonprofit",0.710357470210816,2182,1550,0.695289399872826,1517.12147052251
+232609,"University of Lynchburg","VA","4yr_private_nonprofit",0.710114942528736,4350,3089,0.699926986715307,3044.68239221159
+233541,"Shenandoah University","VA","4yr_private_nonprofit",0.699280847842544,5284,3695,0.665762099408802,3517.88693327611
+232043,"Eastern Mennonite University","VA","4yr_private_nonprofit",0.627918287937743,2056,1291,0.621471443376736,1277.74528758257
+232256,"Hampden-Sydney College","VA","4yr_private_nonprofit",0.619336758524054,2141,1326,0.606121558214282,1297.70625613678
+233301,"Randolph College","VA","4yr_private_nonprofit",0.588235294117647,1037,610,0.57441099921273,595.664206183601
+232025,"Emory & Henry College","VA","4yr_private_nonprofit",0.56710628394104,1289,731,0.348837570787183,449.651628744679
+233426,"Roanoke College","VA","4yr_private_nonprofit",0.557330584900799,3881,2163,0.548867779099069,2130.15585068349
+231554,"Bluefield College","VA","4yr_private_nonprofit",0.542827657378741,969,526,0.570553042309496,552.865897997901
+232308,"Hollins University","VA","4yr_private_nonprofit",0.504041570438799,1732,873,0.496776973555941,860.41771819889
+233718,"Sweet Briar College","VA","4yr_private_nonprofit",0.500902527075812,1108,555,0.489570298768603,542.443891035612
+233374,"University of Richmond","VA","4yr_private_nonprofit",0.473531042128603,7216,3417,0.466466330680534,3366.02104219073
+231651,"Regent University","VA","4yr_private_nonprofit",0.471392587261605,8337,3930,0.442021770679396,3685.13550215413
+232265,"Hampton University","VA","4yr_private_nonprofit",0.464621474517566,8084,3756,0.438902124279133,3548.08477267251
+234207,"Washington and Lee University","VA","4yr_private_nonprofit",0.293292169520067,3563,1045,0.284830022775266,1014.84937114827
+233611,"Southern Virginia University","VA","4yr_private_nonprofit",0.2701317715959,1366,369,0.26669653604718,364.307468240449
+232557,"Liberty University","VA","4yr_private_nonprofit",0.252491147162975,85001,21462,0.247066881197865,21000.9319686997
+458113,"Bethel College","VA","4yr_private_nonprofit",0.0664739884393064,346,23,0.0622832255777375,21.5499960498972
+232566,"Longwood University","VA","4yr_public",0.854950568097978,6777,5794,0.833483239000345,5648.51591070534
+231712,"Christopher Newport University","VA","4yr_public",0.801860173476852,9569,7673,0.762421653060913,7295.61279813988
+232186,"George Mason University","VA","4yr_public",0.771467960945025,52951,40850,0.732867724472233,38806.0788785292
+232937,"Norfolk State University","VA","4yr_public",0.767553793884485,7064,5422,0.717844658512634,5070.85466773324
+233897,"The University of Virginia's College at Wise","VA","4yr_public",0.766060606060606,1650,1264,0.440680685554882,727.123131165555
+232681,"University of Mary Washington","VA","4yr_public",0.761345758199201,8263,6291,0.728433909482184,6019.04939405129
+234030,"Virginia Commonwealth University","VA","4yr_public",0.754755087999645,45057,34007,0.741015489190356,33387.9348964498
+232982,"Old Dominion University","VA","4yr_public",0.74282982791587,33472,24864,0.697139542753488,23334.6547750448
+233277,"Radford University","VA","4yr_public",0.72966155139794,14271,10413,0.716260939939345,10221.7598738744
+234155,"Virginia State University","VA","4yr_public",0.710016037323225,6859,4870,0.691118649910365,4740.38281973519
+232423,"James Madison University","VA","4yr_public",0.628659726740403,36888,23190,0.60955440864084,22485.2430259433
+233921,"Virginia Polytechnic Institute and State University","VA","4yr_public",0.5808976761291,57103,33171,0.564277398047779,32221.9322607223
+234085,"Virginia Military Institute","VA","4yr_public",0.571995669433418,2771,1585,0.555818351820907,1540.17265289573
+231624,"College of William and Mary","VA","4yr_public",0.552380952380952,14175,7830,0.526657743626158,7465.37351590079
+234076,"University of Virginia-Main Campus","VA","4yr_public",0.509098968209018,40609,20674,0.493629466674656,20045.7990121911

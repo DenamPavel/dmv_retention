@@ -2,14 +2,14 @@
 
 # Data-Dependent Automated Tests
 # This script runs tests that require real ICPSR data files.
-# Tests will SKIP gracefully if data/ directory does not exist.
+# Tests will SKIP gracefully if Project Data/ directory does not exist.
 # Tests will PASS if data is present and files have expected structure.
 #
 # Covers ACs: AC1.2, AC1.3, AC2.1, AC2.2, AC2.3, AC3.1, AC3.2, AC3.3
 
 PROJECT_ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SCRIPT_PATH="${PROJECT_ROOT}/dmv_retention.R"
-DATA_DIR="${PROJECT_ROOT}/data"
+DATA_DIR="${PROJECT_ROOT}/Project Data"
 
 # Colors for output
 GREEN='\033[0;32m'
@@ -24,7 +24,7 @@ echo ""
 
 # Check if data directory exists
 if [ ! -d "$DATA_DIR" ]; then
-    echo -e "${YELLOW}SKIP${NC}: data/ directory not found"
+    echo -e "${YELLOW}SKIP${NC}: Project Data/ directory not found"
     echo "These tests require ICPSR data files to be present in: $DATA_DIR"
     echo "Tests skipped (this is expected if ICPSR data has not been downloaded yet)"
     exit 0
@@ -107,7 +107,7 @@ check_csv_header() {
         return 1
     fi
 
-    actual_header=$(head -1 "$filepath")
+    actual_header=$(head -1 "$filepath" | tr -d '"')
     if [ "$actual_header" = "$expected_header" ]; then
         echo -e "${GREEN}PASS${NC}: $test_name - $description"
         ((TESTS_PASSED++))
@@ -229,7 +229,7 @@ echo "=================================================="
 echo "AC3.1 - state_retention.csv with correct columns"
 echo "=================================================="
 
-EXPECTED_HEADER_AC31="state,inst_type,n_institutions,retention_rate,n_alumni_total,n_alumni_in_state"
+EXPECTED_HEADER_AC31="state,inst_type,n_institutions,retention_rate,n_alumni_total,n_alumni_in_state,retention_rate_adj,n_alumni_in_state_adj"
 check_csv_header "AC3.1" "${PROJECT_ROOT}/output/state_retention.csv" "$EXPECTED_HEADER_AC31" "Header matches exact column contract"
 
 echo ""
@@ -237,7 +237,7 @@ echo "=================================================="
 echo "AC3.2 - dmv_retention_by_institution.csv with correct columns"
 echo "=================================================="
 
-EXPECTED_HEADER_AC32="unitid,inst_name,state,inst_type,dmv_retention_rate,n_alumni_total,n_alumni_in_dmv"
+EXPECTED_HEADER_AC32="unitid,inst_name,state,inst_type,dmv_retention_rate,n_alumni_total,n_alumni_in_dmv,dmv_retention_rate_adj,n_alumni_in_dmv_adj"
 check_csv_header "AC3.2" "${PROJECT_ROOT}/output/dmv_retention_by_institution.csv" "$EXPECTED_HEADER_AC32" "Header matches exact column contract"
 
 echo ""

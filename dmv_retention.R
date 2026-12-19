@@ -5,7 +5,7 @@
 # =============================================================================
 
 # Paths to locally downloaded ICPSR .dta files.
-# Download from: https://www.icpsr.umich.edu/web/ICPSR/studies/38762
+# Download from openICPSR project 170381, version V4: https://doi.org/10.3886/E170381V4
 # inst_geo: CollegeMarketShares_state.dta (institution × destination-state rows)
 # inst_meta: InstitutionFile.dta (institution metadata including level and control)
 ICPSR_INST_GEO_PATH  <- "Project Data/Data/CollegeMarketShares_state.dta"
@@ -14,12 +14,9 @@ ICPSR_INST_META_PATH <- "Project Data/Data/InstitutionFile.dta"
 # States that form the combined DMV region.
 DMV_STATES <- c("DC", "MD", "VA")
 
-# Validation tolerance for spot-check against paper's Appendix Figure A4
-# (in percentage points — e.g., 2 means ±2pp tolerance).
-VALIDATION_TOLERANCE_PP <- 2
-
-# Minimum pass rate for the spot-check (0–1). Script warns if below this.
-VALIDATION_MIN_PASS_RATE <- 0.80
+# Tolerance, in percentage points, for the check of each institution's computed
+# in-state share against the paper's own pginstate / pginstate_adj values.
+VALIDATION_TOLERANCE_PP <- 0.05
 
 # =============================================================================
 # SECTION 2: LIBRARIES
@@ -40,23 +37,29 @@ noRowNamesCSV <- function(x, file) {
   write.csv(x, file, row.names = FALSE, na = "")
 }
 
-# Validate computed state retention rates against published paper values.
-# Returns a data frame with one row per spot-check entry showing pass/fail.
+# Compare each institution's computed in-state share with the paper's published
+# share from InstitutionFile.dta. Returns a one-row summary per measure.
 # Arguments:
-#   computed  — data frame with columns: state, inst_type, retention_rate
-#   published — data frame with columns: state, inst_type, published_rate
-#   tolerance — maximum allowed absolute difference (in rate units, e.g., 0.02 = 2pp)
-validate_state_retention <- function(computed, published, tolerance) {
-  result <- dplyr::left_join(published, computed, by = c("state", "inst_type")) %>%
+#   inst_retention — one row per institution: unitid, n_alumni_total,
+#                    n_alumni_in_state, n_alumni_in_state_adj
+#   reference      — one row per institution: unitid, pginstate, pginstate_adj
+#                    (percentages, 0–100)
+#   tolerance_pp   — maximum allowed absolute difference in percentage points
+validate_against_paper <- function(inst_retention, reference, tolerance_pp) {
+  joined <- dplyr::inner_join(inst_retention, reference, by = "unitid") %>%
     dplyr::mutate(
-      diff      = abs(retention_rate - published_rate),
-      pass      = !is.na(diff) & diff <= tolerance,
-      computed  = round(retention_rate * 100, 1),
-      reference = round(published_rate * 100, 1),
-      diff_pp   = round(diff * 100, 1)
-    ) %>%
-    dplyr::select(state, inst_type, reference, computed, diff_pp, pass)
-  result
+      diff_unadj = abs(100 * n_alumni_in_state     / n_alumni_total - pginstate),
+      diff_adj   = abs(100 * n_alumni_in_state_adj / n_alumni_total - pginstate_adj)
+    )
+  data.frame(
+    measure     = c("unadjusted vs pginstate", "adjusted vs pginstate_adj"),
+    n_checked   = c(sum(!is.na(joined$diff_unadj)), sum(!is.na(joined$diff_adj))),
+    n_mismatch  = c(sum(joined$diff_unadj > tolerance_pp, na.rm = TRUE),
+                    sum(joined$diff_adj   > tolerance_pp, na.rm = TRUE)),
+    max_diff_pp = c(suppressWarnings(max(joined$diff_unadj, na.rm = TRUE)),
+                    suppressWarnings(max(joined$diff_adj,   na.rm = TRUE))),
+    stringsAsFactors = FALSE
+  )
 }
 
 # =============================================================================
@@ -67,15 +70,23 @@ validate_state_retention <- function(computed, published, tolerance) {
 # inst_geo (CollegeMarketShares_state.dta):
 #   stabbr         = institution home-state abbreviation
 #   geo_stabbr     = destination-state abbreviation (or "UNLOCATED")
-#   geo_count_state = alumni from this institution in this destination state
-#   alum_uscount   = total US-located alumni for the institution (constant per unitid)
+#   geo_count_state = alumni from this institution in this destination state. Following
+#                    the paper (footnote 20), alumni living in the institution's own or
+#                    nearest metro area count toward its home state even when that metro
+#                    crosses state lines.
+#   geo_count_state_adj = the same count with multi-state metros split across their
+#                    states by 2010 population.
+#   alum_uscount   = LinkedIn alumni known to live in the US, including those whose
+#                    location is unresolved (constant per unitid)
 # inst_meta (InstitutionFile.dta):
 #   inst_iclevel   = Stata-labelled: "Four or more years" / "At least 2 but less than 4 years"
 #   inst_control   = Stata-labelled: "Public" / "Private not-for-profit"
-EXPECTED_COLS_INST_GEO  <- c("unitid", "instnm", "stabbr",
-                              "geo_stabbr", "geo_count_state", "alum_uscount")
+#   pginstate, pginstate_adj = the paper's in-state percentages, used for validation
+EXPECTED_COLS_INST_GEO  <- c("unitid", "instnm", "stabbr", "geo_stabbr",
+                              "geo_count_state", "geo_count_state_adj", "alum_uscount")
 EXPECTED_COLS_INST_META <- c("unitid", "instnm", "stabbr",
-                              "inst_iclevel", "inst_control")
+                              "inst_iclevel", "inst_control",
+                              "pginstate", "pginstate_adj")
 
 # Helper: check that a file exists; stop with an informative error if not.
 check_file_exists <- function(path, label) {
@@ -83,7 +94,7 @@ check_file_exists <- function(path, label) {
     stop(
       label, " file not found at: ", path, "\n",
       "Set the correct path in the CONFIG section at the top of this script.\n",
-      "Download the ICPSR data from https://www.icpsr.umich.edu/ and see README.md."
+      "Download the data from openICPSR (https://doi.org/10.3886/E170381V4) and see README.md."
     )
   }
 }
@@ -180,7 +191,7 @@ inst_geo_full <- inst_geo %>%
 # Step 3: Identify institutions with zero home-state alumni (AC1.4).
 # In the state-level file, every state is present for every institution (with 0 counts
 # when no tracked alumni reside there). Institutions with geo_count_state == 0 for their
-# home state are excluded from the retention numerator but still contribute to the denominator.
+# home state contribute zero to the retention numerator but still count in the denominator.
 inst_missing_home_geo <- inst_geo_full %>%
   dplyr::filter(!is.na(stabbr), !is.na(inst_type), geo_stabbr == stabbr) %>%
   dplyr::filter(geo_count_state == 0) %>%
@@ -189,8 +200,8 @@ inst_missing_home_geo <- inst_geo_full %>%
 
 if (nrow(inst_missing_home_geo) > 0) {
   warning(
-    nrow(inst_missing_home_geo), " institution(s) have no home-state geography in their ",
-    "top-15 LinkedIn geos and are excluded from the retention numerator:\n",
+    nrow(inst_missing_home_geo), " institution(s) have zero alumni counted in their ",
+    "home state (home-state geography count is 0):\n",
     paste0(
       "  ", inst_missing_home_geo$instnm, " (", inst_missing_home_geo$inst_state, ")",
       collapse = "\n"
@@ -200,13 +211,15 @@ if (nrow(inst_missing_home_geo) > 0) {
 
 # Step 4: Compute institution-level retention numerators and denominators.
 # alum_uscount is the total alumni count for the institution (constant across all state rows).
-# geo_count_state is the alumni count in the specific destination state.
+# geo_count_state is the alumni count in the specific destination state (paper's method);
+# geo_count_state_adj is the population-adjusted count (sensitivity check).
 inst_retention <- inst_geo_full %>%
   dplyr::filter(!is.na(stabbr), !is.na(inst_type), geo_stabbr != "UNLOCATED") %>%
   dplyr::group_by(unitid, inst_name = instnm, inst_state = stabbr, inst_type) %>%
   dplyr::summarise(
-    n_alumni_total    = dplyr::first(alum_uscount),
-    n_alumni_in_state = sum(geo_count_state[geo_stabbr == stabbr], na.rm = TRUE),
+    n_alumni_total        = dplyr::first(alum_uscount),
+    n_alumni_in_state     = sum(geo_count_state[geo_stabbr == stabbr], na.rm = TRUE),
+    n_alumni_in_state_adj = sum(geo_count_state_adj[geo_stabbr == stabbr], na.rm = TRUE),
     .groups = "drop"
   )
 
@@ -214,10 +227,12 @@ inst_retention <- inst_geo_full %>%
 state_retention <- inst_retention %>%
   dplyr::group_by(state = inst_state, inst_type) %>%
   dplyr::summarise(
-    n_institutions    = dplyr::n(),
-    n_alumni_total    = sum(n_alumni_total),
-    n_alumni_in_state = sum(n_alumni_in_state),
-    retention_rate    = n_alumni_in_state / n_alumni_total,
+    n_institutions        = dplyr::n(),
+    n_alumni_total        = sum(n_alumni_total),
+    n_alumni_in_state     = sum(n_alumni_in_state),
+    n_alumni_in_state_adj = sum(n_alumni_in_state_adj),
+    retention_rate        = n_alumni_in_state / n_alumni_total,
+    retention_rate_adj    = n_alumni_in_state_adj / n_alumni_total,
     .groups = "drop"
   )
 
@@ -244,86 +259,91 @@ for (itype in c("4yr_public", "4yr_private_nonprofit", "2yr")) {
 message("State retention computed for ", nrow(state_retention), " state x inst_type rows.")
 
 # ---------------------------------------------------------------------------
-# Validation: spot-check against Conzelmann et al. (2023) Appendix Figure A4
+# Validation 1: each institution's in-state share vs. the deposit's own values
 # ---------------------------------------------------------------------------
-# IMPORTANT: Replace the values below with the actual published values from
-# Appendix Figure A4 of the paper. Values are in-state retention rates (0–1).
-# Read at least 10 state × inst_type pairs spanning low/mid/high retention.
-# The paper: https://doi.org/10.1002/pam.22524
-#
-# Format: state (2-letter), inst_type ("4yr_public" / "4yr_private_nonprofit" / "2yr"),
-#         published_rate (decimal 0–1, e.g., 0.72 for 72%)
+# InstitutionFile.dta carries the paper's in-state percentages per institution
+# (pginstate, and the population-adjusted pginstate_adj). pginstate is derived from
+# the same deposit's state file, so this is an internal-consistency check on the
+# formula; Validation 2 below is the check against published figures.
 
-PUBLISHED_RETENTION <- data.frame(
-  state = c(
-    "CA", "TX", "NY", "FL", "IL",
-    "MA", "NY", "PA",
-    "CA", "TX"
-  ),
-  inst_type = c(
-    "4yr_public", "4yr_public", "4yr_public", "4yr_public", "4yr_public",
-    "4yr_private_nonprofit", "4yr_private_nonprofit", "4yr_private_nonprofit",
-    "2yr", "2yr"
-  ),
-  # ---- REPLACE THESE NA VALUES WITH ACTUAL FIGURE A4 VALUES ----
-  # Values are in-state retention rates (0–1), e.g., 0.72 for 72%.
-  # Read them from Appendix Figure A4 of the paper:
-  # https://doi.org/10.1002/pam.22524
-  published_rate = c(
-    NA_real_,  # CA 4yr_public
-    NA_real_,  # TX 4yr_public
-    NA_real_,  # NY 4yr_public
-    NA_real_,  # FL 4yr_public
-    NA_real_,  # IL 4yr_public
-    NA_real_,  # MA 4yr_private_nonprofit
-    NA_real_,  # NY 4yr_private_nonprofit
-    NA_real_,  # PA 4yr_private_nonprofit
-    NA_real_,  # CA 2yr
-    NA_real_   # TX 2yr
-  ),
-  # ---- END PLACEHOLDER VALUES ----
-  stringsAsFactors = FALSE
+paper_reference <- inst_meta %>%
+  haven::zap_labels() %>%
+  dplyr::select(unitid, pginstate, pginstate_adj)
+
+validation_result <- validate_against_paper(
+  inst_retention = inst_retention,
+  reference      = paper_reference,
+  tolerance_pp   = VALIDATION_TOLERANCE_PP
 )
 
-# Remove placeholder rows that haven't been filled in yet.
-PUBLISHED_RETENTION <- PUBLISHED_RETENTION %>%
-  dplyr::filter(!is.na(published_rate))
+message("\n--- Validation: institution in-state share vs. paper (InstitutionFile.dta) ---")
+print(validation_result)
 
-if (nrow(PUBLISHED_RETENTION) == 0) {
+if (any(validation_result$n_mismatch > 0) || any(validation_result$n_checked == 0)) {
   warning(
-    "VALIDATION SKIPPED: No reference values in PUBLISHED_RETENTION.\n",
-    "Populate the PUBLISHED_RETENTION tribble in SECTION 5 with values from\n",
-    "Appendix Figure A4 of Conzelmann et al. (2023) to enable validation."
+    "VALIDATION WARNING: computed in-state shares differ from the paper's values by more ",
+    "than ", VALIDATION_TOLERANCE_PP, " pp for some institutions (or none were checked). ",
+    "Review methodology before trusting the outputs."
   )
 } else {
-  validation_result <- validate_state_retention(
-    computed  = state_retention,
-    published = PUBLISHED_RETENTION,
-    tolerance = VALIDATION_TOLERANCE_PP / 100   # convert pp to rate units
+  message("VALIDATION PASSED: every institution matches the paper's in-state share.")
+}
+
+# ---------------------------------------------------------------------------
+# Validation 2: state rates vs. the paper's Appendix Figure A4
+# ---------------------------------------------------------------------------
+# Figure A4 (Upjohn WP 23-393, PDF page 47) prints an integer in-state retention
+# percentage for each state, separately for 4-year public (Panel A) and 4-year
+# private nonprofit (Panel B) colleges. Values were transcribed by hand from the
+# figure on 2026-12-19. The printed values are truncated, not rounded (e.g. MD
+# public 55.7% prints as 55), so a state passes when floor(100 * rate) equals the
+# printed value. Panel B shows "no data" for WY.
+PUBLISHED_A4 <- rbind(
+  data.frame(
+    inst_type = "4yr_public",
+    state = c("AK","AL","AR","AZ","CA","CO","CT","DC","DE","FL","GA","HI","IA","ID",
+              "IL","IN","KS","KY","LA","MA","MD","ME","MI","MN","MO","MS","MT","NC",
+              "ND","NE","NH","NJ","NM","NV","NY","OH","OK","OR","PA","RI","SC","SD",
+              "TN","TX","UT","VA","VT","WA","WI","WV","WY"),
+    published_pct = c(62,53,59,57,83,67,50,85,42,75,73,58,49,60,
+                      67,55,38,58,66,74,55,65,66,72,66,43,53,69,
+                      44,63,45,71,56,70,80,67,59,65,64,54,51,54,
+                      71,81,72,47,37,74,62,27,39),
+    stringsAsFactors = FALSE
+  ),
+  data.frame(
+    inst_type = "4yr_private_nonprofit",
+    state = c("AK","AL","AR","AZ","CA","CO","CT","DC","DE","FL","GA","HI","IA","ID",
+              "IL","IN","KS","KY","LA","MA","MD","ME","MI","MN","MO","MS","MT","NC",
+              "ND","NE","NH","NJ","NM","NV","NY","OH","OK","OR","PA","RI","SC","SD",
+              "TN","TX","UT","VA","VT","WA","WI","WV"),
+    published_pct = c(53,48,46,46,72,56,49,45,70,51,51,42,46,37,
+                      64,45,43,59,42,47,36,31,70,70,49,50,50,49,
+                      54,49,30,64,22,38,63,60,56,54,52,23,56,56,
+                      54,72,35,30,18,62,62,27),
+    stringsAsFactors = FALSE
+  )
+)
+
+a4_check <- PUBLISHED_A4 %>%
+  dplyr::left_join(state_retention, by = c("state", "inst_type")) %>%
+  dplyr::mutate(
+    computed_pct = 100 * retention_rate,
+    pass         = !is.na(computed_pct) & floor(computed_pct) == published_pct
   )
 
-  n_total  <- nrow(validation_result)
-  n_pass   <- sum(validation_result$pass, na.rm = TRUE)
-  pass_rate <- n_pass / n_total
-
-  message("\n--- Validation spot-check vs. Appendix Figure A4 ---")
-  print(validation_result, n = Inf)
-  message(sprintf(
-    "\nResult: %d/%d checks pass (%.0f%%)  [threshold: %.0f%%]",
-    n_pass, n_total, pass_rate * 100, VALIDATION_MIN_PASS_RATE * 100
-  ))
-
-  if (pass_rate < VALIDATION_MIN_PASS_RATE) {
-    warning(
-      sprintf(
-        "VALIDATION WARNING: Only %.0f%% of spot-checks passed (threshold: %.0f%%).\n",
-        pass_rate * 100, VALIDATION_MIN_PASS_RATE * 100
-      ),
-      "Review methodology before trusting the DMV metric in Section 6."
-    )
-  } else {
-    message("VALIDATION PASSED: Methodology confirmed against published paper values.")
-  }
+message(sprintf(
+  "\n--- Validation: state rates vs. Appendix Figure A4 ---\n%d of %d state values match",
+  sum(a4_check$pass), nrow(a4_check)
+))
+if (!all(a4_check$pass)) {
+  print(a4_check[!a4_check$pass, c("inst_type", "state", "published_pct", "computed_pct")])
+  warning(
+    "VALIDATION WARNING: ", sum(!a4_check$pass), " state rate(s) do not match ",
+    "Appendix Figure A4. Review methodology before trusting the outputs."
+  )
+} else {
+  message("VALIDATION PASSED: every state rate matches Appendix Figure A4.")
 }
 
 # =============================================================================
@@ -363,17 +383,20 @@ inst_geo_dmv <- inst_geo_dmv %>%
 dmv_inst_summary <- inst_geo_dmv %>%
   dplyr::group_by(unitid, inst_name = instnm, state = stabbr, inst_type) %>%
   dplyr::summarise(
-    n_alumni_total  = dplyr::first(alum_uscount),
-    n_alumni_in_dmv = sum(geo_count_state[is_dmv], na.rm = TRUE),
+    n_alumni_total      = dplyr::first(alum_uscount),
+    n_alumni_in_dmv     = sum(geo_count_state[is_dmv], na.rm = TRUE),
+    n_alumni_in_dmv_adj = sum(geo_count_state_adj[is_dmv], na.rm = TRUE),
     .groups = "drop"
   )
 
 dmv_overall <- dmv_inst_summary %>%
   dplyr::summarise(
-    n_institutions     = dplyr::n(),
-    n_alumni_total     = sum(n_alumni_total),
-    n_alumni_in_dmv    = sum(n_alumni_in_dmv),
-    dmv_retention_rate = n_alumni_in_dmv / n_alumni_total
+    n_institutions         = dplyr::n(),
+    n_alumni_total         = sum(n_alumni_total),
+    n_alumni_in_dmv        = sum(n_alumni_in_dmv),
+    n_alumni_in_dmv_adj    = sum(n_alumni_in_dmv_adj),
+    dmv_retention_rate     = n_alumni_in_dmv / n_alumni_total,
+    dmv_retention_rate_adj = n_alumni_in_dmv_adj / n_alumni_total
   )
 
 message(sprintf(
@@ -387,16 +410,21 @@ message(sprintf(
 dmv_by_type <- dmv_inst_summary %>%
   dplyr::group_by(inst_type) %>%
   dplyr::summarise(
-    n_institutions     = dplyr::n(),
-    n_alumni_total     = sum(n_alumni_total),
-    n_alumni_in_dmv    = sum(n_alumni_in_dmv),
-    dmv_retention_rate = n_alumni_in_dmv / n_alumni_total,
+    n_institutions         = dplyr::n(),
+    n_alumni_total         = sum(n_alumni_total),
+    n_alumni_in_dmv        = sum(n_alumni_in_dmv),
+    n_alumni_in_dmv_adj    = sum(n_alumni_in_dmv_adj),
+    dmv_retention_rate     = n_alumni_in_dmv / n_alumni_total,
+    dmv_retention_rate_adj = n_alumni_in_dmv_adj / n_alumni_total,
     .groups = "drop"
   )
 
 # Step 5: Institution-level DMV retention rate (AC2.3).
 dmv_by_institution <- dmv_inst_summary %>%
-  dplyr::mutate(dmv_retention_rate = n_alumni_in_dmv / n_alumni_total) %>%
+  dplyr::mutate(
+    dmv_retention_rate     = n_alumni_in_dmv / n_alumni_total,
+    dmv_retention_rate_adj = n_alumni_in_dmv_adj / n_alumni_total
+  ) %>%
   dplyr::arrange(state, inst_type, dplyr::desc(dmv_retention_rate))
 
 message("DMV metric computed for ", nrow(dmv_by_institution), " institutions.")
@@ -414,7 +442,7 @@ if (!dir.exists("output")) {
 }
 
 # AC3.1: Write state_retention.csv with exact column contract.
-# Column order: state, inst_type, n_institutions, retention_rate, n_alumni_total, n_alumni_in_state
+# Column order: the original six columns, then the population-adjusted pair.
 state_retention_out <- state_retention %>%
   dplyr::select(
     state,
@@ -422,13 +450,15 @@ state_retention_out <- state_retention %>%
     n_institutions,
     retention_rate,
     n_alumni_total,
-    n_alumni_in_state
+    n_alumni_in_state,
+    retention_rate_adj,
+    n_alumni_in_state_adj
   )
 noRowNamesCSV(state_retention_out, "output/state_retention.csv")
 message("Written: output/state_retention.csv  (", nrow(state_retention_out), " rows)")
 
 # AC3.2: Write dmv_retention_by_institution.csv with exact column contract.
-# Column order: unitid, inst_name, state, inst_type, dmv_retention_rate, n_alumni_total, n_alumni_in_dmv
+# Column order: the original seven columns, then the population-adjusted pair.
 dmv_by_institution_out <- dmv_by_institution %>%
   dplyr::select(
     unitid,
@@ -437,7 +467,9 @@ dmv_by_institution_out <- dmv_by_institution %>%
     inst_type,
     dmv_retention_rate,
     n_alumni_total,
-    n_alumni_in_dmv
+    n_alumni_in_dmv,
+    dmv_retention_rate_adj,
+    n_alumni_in_dmv_adj
   )
 noRowNamesCSV(dmv_by_institution_out, "output/dmv_retention_by_institution.csv")
 message("Written: output/dmv_retention_by_institution.csv  (", nrow(dmv_by_institution_out), " rows)")
@@ -454,9 +486,11 @@ dmv_state_comparison <- state_retention %>%
 dmv_state_overall <- dmv_state_comparison %>%
   dplyr::group_by(state) %>%
   dplyr::summarise(
-    n_alumni_total    = sum(n_alumni_total),
-    n_alumni_in_state = sum(n_alumni_in_state),
-    retention_rate    = n_alumni_in_state / n_alumni_total,
+    n_alumni_total        = sum(n_alumni_total),
+    n_alumni_in_state     = sum(n_alumni_in_state),
+    n_alumni_in_state_adj = sum(n_alumni_in_state_adj),
+    retention_rate        = n_alumni_in_state / n_alumni_total,
+    retention_rate_adj    = n_alumni_in_state_adj / n_alumni_total,
     .groups = "drop"
   )
 
@@ -465,18 +499,21 @@ cat("=============================================================\n")
 cat("  DMV GRADUATE RETENTION — SUMMARY\n")
 cat("=============================================================\n")
 cat(sprintf(
-  "  Combined DMV retention rate: %5.1f%%  (%d institutions)\n",
+  "  Combined DMV retention rate: %5.1f%%  (adjusted %5.1f%%; %d institutions)\n",
   dmv_overall$dmv_retention_rate * 100,
+  dmv_overall$dmv_retention_rate_adj * 100,
   dmv_overall$n_institutions
 ))
 cat("  Note: combined DMV rate pools DC+MD+VA as one destination.\n")
+cat("  'adjusted' splits multi-state metro areas across states by population.\n")
 cat("-------------------------------------------------------------\n")
 cat("  Combined DMV rate by institution type:\n")
 for (i in seq_len(nrow(dmv_by_type))) {
   cat(sprintf(
-    "    %-24s %5.1f%%  (%d institutions)\n",
+    "    %-24s %5.1f%%  (adjusted %5.1f%%; %d institutions)\n",
     dmv_by_type$inst_type[i],
     dmv_by_type$dmv_retention_rate[i] * 100,
+    dmv_by_type$dmv_retention_rate_adj[i] * 100,
     dmv_by_type$n_institutions[i]
   ))
 }
@@ -485,18 +522,20 @@ cat("  In-state retention by state (for comparison):\n")
 cat("  [Overall]\n")
 for (i in seq_len(nrow(dmv_state_overall))) {
   cat(sprintf(
-    "    %-4s overall:          %5.1f%%\n",
+    "    %-4s overall:          %5.1f%%  (adjusted %5.1f%%)\n",
     dmv_state_overall$state[i],
-    dmv_state_overall$retention_rate[i] * 100
+    dmv_state_overall$retention_rate[i] * 100,
+    dmv_state_overall$retention_rate_adj[i] * 100
   ))
 }
 cat("  [By institution type]\n")
 for (i in seq_len(nrow(dmv_state_comparison))) {
   cat(sprintf(
-    "    %-4s %-24s %5.1f%%\n",
+    "    %-4s %-24s %5.1f%%  (adjusted %5.1f%%)\n",
     dmv_state_comparison$state[i],
     dmv_state_comparison$inst_type[i],
-    dmv_state_comparison$retention_rate[i] * 100
+    dmv_state_comparison$retention_rate[i] * 100,
+    dmv_state_comparison$retention_rate_adj[i] * 100
   ))
 }
 cat("=============================================================\n")
