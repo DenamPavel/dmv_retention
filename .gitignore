@@ -1,5 +1,6 @@
 # ICPSR data files — download manually, never commit
 data/
+Project Data/
 
 # R environment with credentials (none needed for this project, but exclude by convention)
 .Renviron
