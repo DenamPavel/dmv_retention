@@ -31,7 +31,7 @@ Colleges are grouped into three types from IPEDS level and control: four-year pu
 
 ## Agreement with the paper
 
-`dmv_retention.R` runs two checks on every execution and warns on any mismatch.
+`dmv_retention.R` runs two checks on every execution and stops without writing outputs on any mismatch.
 
 Against Appendix Figure A4 of the working paper (which prints a whole-number in-state retention percentage for every state, separately for four-year public and four-year private nonprofit colleges), all 101 printed values match the script's unadjusted state rates. The figure truncates percentages (Maryland's 55.7% public rate prints as 55). Those 101 values were transcribed by hand from the rendered figure into `dmv_retention.R`.
 

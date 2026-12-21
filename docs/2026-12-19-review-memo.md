@@ -23,7 +23,7 @@ The review also noted that the paper was published in the *Journal of Policy Ana
 - Added the Appendix Figure A4 check alongside the `InstitutionFile.dta` check in `dmv_retention.R`, warning on any mismatch.
 - Appended population-adjusted columns to both output CSVs without altering the original columns.
 - Fixed a broken data link and a DOI in the script that pointed to an unrelated paper.
-- Fixed the data-dependent tests that had been silently skipping due to a wrong folder path, along with a bug in one test that surfaced once they ran.
+- Fixed the data-dependent tests that had been silently skipping due to a wrong folder path, along with a bug in one test that surfaced once they ran. (The test suite was removed on December 21; the two validations in `dmv_retention.R` now stop the script on any mismatch.)
 
 ## Open questions
 

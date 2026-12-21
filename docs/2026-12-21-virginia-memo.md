@@ -33,7 +33,7 @@ One alternative definition pulls Virginia down sharply. The paper states that al
 
 ## Where Virginia's graduates live
 
-Liberty University is Virginia's largest college by LinkedIn alumni (85,001), and only 24.7% of its alumni live in the DMV. Liberty runs one of the largest online programs in the country: 60% of its undergraduates are 25 or older, and 53% of its LinkedIn alumni have no resolved location, so many of its students likely never lived in Virginia. The figures below exclude Liberty.
+Liberty University is Virginia's largest college by LinkedIn alumni (85,001), and only 24.7% of its alumni live in the DMV. Liberty runs one of the largest online programs in the country, which comes from general knowledge rather than this dataset. The data is consistent with it: 60% of Liberty's undergraduates are 25 or older, and 53% of its LinkedIn alumni have no resolved location. Many of its students likely never lived in Virginia. The figures below exclude Liberty.
 
 Under the population-adjusted counts, alumni of Virginia colleges split as follows:
 

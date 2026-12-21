@@ -105,8 +105,8 @@ validation_summary <- data.frame(
 
 if (any(validation_summary$n_mismatch > 0) || any(validation_summary$n_checked == 0)) {
   print(validation_summary)
-  warning("Computed in-state shares differ from InstitutionFile.dta by more than ",
-          VALIDATION_TOLERANCE_PP, " pp.")
+  stop("Computed in-state shares differ from InstitutionFile.dta by more than ",
+       VALIDATION_TOLERANCE_PP, " pp. Outputs not written.")
 }
 
 # Validation 2: published Appendix Figure A4 (Upjohn WP 23-393, p. 47) --------
@@ -146,7 +146,7 @@ a4_check <- PUBLISHED_A4 %>%
 
 if (!all(a4_check$pass)) {
   print(a4_check[!a4_check$pass, c("inst_type", "state", "published_pct", "computed_pct")])
-  warning(sum(!a4_check$pass), " state rate(s) do not match Appendix Figure A4.")
+  stop(sum(!a4_check$pass), " state rate(s) do not match Appendix Figure A4. Outputs not written.")
 }
 
 # Combined DMV retention ------------------------------------------------------
